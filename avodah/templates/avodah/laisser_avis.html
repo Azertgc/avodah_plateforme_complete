@@ -1,0 +1,138 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Laisser un avis{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-6 py-10">
+  <div class="mb-8">
+    <a href="{% url 'dashboard' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">
+      ← Retour au tableau de bord
+    </a>
+    <h1 class="font-display font-extrabold text-3xl text-ardoise mt-3 mb-1">Laisser un avis</h1>
+    <p class="text-ardoise-leger">
+      Pour <strong>{{ demande.prestataire.first_name }} {{ demande.prestataire.last_name }}</strong>
+      — {{ demande.service.get_nom_display }}
+    </p>
+  </div>
+
+  {# Résumé de la mission #}
+  <div class="card bg-white p-5 mb-6 border-emerald-200" style="border-color:#BBF7D0">
+    <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-3">✓ Mission acceptée</p>
+    <div class="flex items-center gap-4">
+      {# ProfilPrestataire.photo ou initiales() #}
+      <div class="w-14 h-14 rounded-full gradient-brand flex items-center justify-center text-white font-display font-bold text-xl flex-shrink-0">
+        {{ demande.prestataire.first_name|first|upper }}{{ demande.prestataire.last_name|first|upper }}
+      </div>
+      <div>
+        <div class="font-bold text-ardoise">{{ demande.prestataire.first_name }} {{ demande.prestataire.last_name }}</div>
+        <div class="text-xs text-ardoise-leger">{{ demande.service.get_nom_display }} · {{ demande.prestataire.ville }}</div>
+        <div class="text-xs text-ardoise-leger mt-0.5">Mission du {{ demande.date|date:"d/m/Y" }}</div>
+      </div>
+    </div>
+  </div>
+
+  {# Erreurs #}
+  {% if form.errors %}
+  <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200">
+    <p class="text-red-700 font-semibold text-sm mb-2">⚠ Erreurs :</p>
+    {% for field in form %}{% for error in field.errors %}
+    <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+    {% endfor %}{% endfor %}
+    {% for error in form.non_field_errors %}
+    <p class="text-red-600 text-xs">{{ error }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# Formulaire avis — POST vers /avis/laisser/<demande_pk>/ #}
+  <form method="POST" action="{% url 'laisser_avis' demande.pk %}">
+    {% csrf_token %}
+
+    <div class="card bg-white p-7 mb-5">
+      <h2 class="font-display font-bold text-lg text-ardoise mb-6">Votre évaluation</h2>
+
+      {# Avis.note — choix 1 à 5 étoiles #}
+      <div class="mb-6">
+        <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-3">Note *</label>
+        <div class="flex gap-3">
+          {% for val, label in form.note.field.choices %}
+          <label class="flex flex-col items-center gap-1 cursor-pointer group">
+            <input type="radio" name="note" value="{{ val }}" class="sr-only"
+              {% if form.note.value == val|stringformat:"s" %}checked{% endif %}
+              onchange="majEtoiles({{ val }})">
+            <span class="text-3xl transition-all group-hover:scale-125" id="etoile-{{ val }}">⭐</span>
+            <span class="text-xs text-ardoise-leger font-medium">{{ val }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {# Texte descriptif selon la note #}
+        <p class="text-xs text-ardoise-leger mt-3" id="note-label">Cliquez sur une étoile pour noter</p>
+        {% if form.note.errors %}
+        <p class="text-red-500 text-xs mt-1">{{ form.note.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      {# Avis.commentaire — TextField #}
+      <div>
+        <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+          Commentaire *
+        </label>
+        <textarea
+          name="commentaire"
+          class="input-field"
+          rows="4"
+          placeholder="Décrivez votre expérience : ponctualité, sérieux, qualité du travail..."
+          required
+        >{{ form.commentaire.value|default:'' }}</textarea>
+        {% if form.commentaire.errors %}
+        <p class="text-red-500 text-xs mt-1">{{ form.commentaire.errors.0 }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Note modération #}
+    {# Avis.approuve = False par défaut — validé par admin avant publication #}
+    <div class="p-4 rounded-xl bg-bleu-pale border border-bleu/20 mb-6">
+      <p class="text-xs text-bleu leading-relaxed">
+        ℹ️ Votre avis sera <strong>examiné par notre équipe</strong> avant d'être publié sur le profil du prestataire.
+        Il contribuera à sa <strong>note moyenne</strong> calculée automatiquement.
+      </p>
+    </div>
+
+    <div class="flex gap-3">
+      <a href="{% url 'dashboard' %}" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm text-center hover:border-bleu hover:text-bleu transition-all">
+        Annuler
+      </a>
+      <button type="submit" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+        Publier l'avis ⭐
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const noteLabels = {
+  1: '😞 Très décevant',
+  2: '😐 Passable',
+  3: '🙂 Bien',
+  4: '😊 Très bien',
+  5: '🤩 Excellent !',
+};
+
+function majEtoiles(note) {
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById('etoile-' + i);
+    el.style.filter  = i <= note ? 'grayscale(0)' : 'grayscale(1) opacity(0.4)';
+    el.style.transform = i <= note ? 'scale(1.1)' : 'scale(1)';
+  }
+  document.getElementById('note-label').textContent = noteLabels[note] || '';
+}
+
+// Initialiser si une note est déjà sélectionnée
+document.addEventListener('DOMContentLoaded', function() {
+  const checked = document.querySelector('input[name="note"]:checked');
+  if (checked) majEtoiles(parseInt(checked.value));
+});
+</script>
+{% endblock %}

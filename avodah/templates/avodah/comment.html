@@ -1,0 +1,353 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Comment ça marche{% endblock %}
+
+{% block extra_style %}
+.tab-content{display:none}
+.tab-content.active{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+{% endblock %}
+
+{% block content %}
+
+{# Hero #}
+<section class="py-20 text-center" style="background:linear-gradient(160deg,#EFF4FF 0%,#F5F3FF 50%,#fff 100%)">
+  <div class="max-w-2xl mx-auto px-6">
+    <span class="inline-block px-4 py-1.5 rounded-full bg-bleu-pale text-bleu text-xs font-bold uppercase tracking-wider mb-4">Guide d'utilisation</span>
+    <h1 class="font-display font-extrabold text-4xl lg:text-5xl text-ardoise mb-4">Comment fonctionne AVODAH ?</h1>
+    <p class="text-ardoise-leger text-lg">Simple, sécurisé et transparent — de la recherche à l'accord final</p>
+  </div>
+</section>
+
+{# Onglets Client / Prestataire #}
+<section class="py-4 bg-white sticky top-16 z-40 border-b border-slate-100">
+  <div class="max-w-6xl mx-auto px-6 flex gap-4">
+    <button id="tab-client" onclick="switchTab('client')"
+      class="px-6 py-2.5 rounded-full gradient-brand text-white font-bold text-sm transition-all">
+      👨‍👩‍👧 Je suis un client
+    </button>
+    <button id="tab-presta" onclick="switchTab('presta')"
+      class="px-6 py-2.5 rounded-full border-2 border-slate-200 text-slate-500 font-bold text-sm hover:border-bleu hover:text-bleu transition-all">
+      🧹 Je suis prestataire
+    </button>
+  </div>
+</section>
+
+{# ══ PARCOURS CLIENT ══ #}
+<div id="content-client" class="tab-content active">
+<section class="py-20 bg-white">
+  <div class="max-w-5xl mx-auto px-6">
+    <h2 class="font-display font-extrabold text-2xl text-ardoise text-center mb-16">
+      Votre parcours en tant que <span class="text-bleu">client</span>
+    </h2>
+    <div class="space-y-0">
+
+      {# Étape 1 — Inscription (Utilisateur.role='client') #}
+      <div class="flex gap-8 items-start pb-12">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full gradient-brand flex items-center justify-center text-white font-display font-extrabold text-xl z-10">1</div>
+          <div class="w-0.5 flex-1 mt-2" style="background:linear-gradient(180deg,#1A56E8,#7C3AED);min-height:60px"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Créez votre compte client</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Inscrivez-vous avec votre <strong>numéro de téléphone</strong> (identifiant de connexion),
+              votre nom, ville et quartier. Votre identité reste protégée.
+            </p>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div class="p-3 rounded-xl bg-bleu-pale text-center"><div class="text-lg mb-1">📞</div><div class="text-xs font-semibold text-bleu">Téléphone</div></div>
+              <div class="p-3 rounded-xl bg-bleu-pale text-center"><div class="text-lg mb-1">📍</div><div class="text-xs font-semibold text-bleu">Votre ville</div></div>
+              <div class="p-3 rounded-xl bg-bleu-pale text-center"><div class="text-lg mb-1">🔒</div><div class="text-xs font-semibold text-bleu">Données sécurisées</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Étape 2 — Recherche (Service.NOM_CHOICES + OffrePrestataire.fourchette) #}
+      <div class="flex gap-8 items-start pb-12">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full gradient-brand flex items-center justify-center text-white font-display font-extrabold text-xl z-10">2</div>
+          <div class="w-0.5 flex-1 mt-2" style="background:linear-gradient(180deg,#7C3AED,#1A56E8);min-height:60px"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Recherchez et filtrez</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Utilisez les filtres avancés : type de service, ville, mode de tarification,
+              budget max, note minimale et expérience. Les offres affichent une <strong>fourchette de prix</strong>.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-3 py-1.5 rounded-full bg-ardoise-fin text-ardoise-leger text-xs font-semibold">🏙️ Ville</span>
+              <span class="px-3 py-1.5 rounded-full bg-ardoise-fin text-ardoise-leger text-xs font-semibold">💼 Service</span>
+              <span class="px-3 py-1.5 rounded-full bg-ardoise-fin text-ardoise-leger text-xs font-semibold">💰 Budget</span>
+              <span class="px-3 py-1.5 rounded-full bg-ardoise-fin text-ardoise-leger text-xs font-semibold">⭐ Note</span>
+              <span class="px-3 py-1.5 rounded-full bg-ardoise-fin text-ardoise-leger text-xs font-semibold">⏱️ Expérience</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Étape 3 — Proposition (Demande + Proposition) #}
+      <div class="flex gap-8 items-start pb-12">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full gradient-brand flex items-center justify-center text-white font-display font-extrabold text-xl z-10">3</div>
+          <div class="w-0.5 flex-1 mt-2" style="background:linear-gradient(180deg,#1A56E8,#7C3AED);min-height:60px"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Envoyez une proposition</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Depuis le profil du prestataire, adaptez le prix et les conditions via un <strong>formulaire structuré</strong>.
+              Pas de message rédigé — tout se fait par formulaire.
+              Le prestataire a <strong>24 heures</strong> pour répondre.
+            </p>
+            {# Mock mini-formulaire #}
+            <div class="rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-4 py-3 text-xs font-bold text-white gradient-brand">📋 Formulaire de proposition AVODAH</div>
+              <div class="p-4 space-y-2 bg-slate-50 text-xs">
+                <div class="flex justify-between p-2 bg-white rounded-lg"><span class="text-ardoise-leger">Service</span><span class="font-bold text-ardoise">Garde Nounou</span></div>
+                <div class="flex justify-between p-2 bg-white rounded-lg"><span class="text-ardoise-leger">Prix proposé</span><span class="font-bold text-bleu">30 000 FCFA/mois</span></div>
+                <div class="flex justify-between p-2 bg-white rounded-lg"><span class="text-ardoise-leger">Enfants</span><span class="font-bold text-ardoise">2 enfants</span></div>
+                <div class="flex justify-between p-2 bg-white rounded-lg"><span class="text-ardoise-leger">Durée</span><span class="font-bold text-ardoise">3 mois</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Étape 4 — Accord (Demande.statut='acceptee' → coordonnees_visibles()=True) #}
+      <div class="flex gap-8 items-start">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full gradient-brand flex items-center justify-center text-white font-display font-extrabold text-xl">4</div>
+        </div>
+        <div class="flex-1">
+          <div class="card bg-white p-7" style="border-color:rgba(26,86,232,.2)">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Accord → Coordonnées révélées</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Une fois l'accord mutuel confirmé (<strong>statut = Acceptée</strong>), les coordonnées personnelles
+              du prestataire (téléphone, quartier) deviennent visibles dans votre dashboard.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50">
+                <span class="text-emerald-600 text-lg">✓</span><span class="text-xs font-semibold text-emerald-700">Coordonnées partagées</span>
+              </div>
+              <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50">
+                <span class="text-emerald-600 text-lg">✓</span><span class="text-xs font-semibold text-emerald-700">Service peut démarrer</span>
+              </div>
+              <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50">
+                <span class="text-emerald-600 text-lg">✓</span><span class="text-xs font-semibold text-emerald-700">Laisser un avis après</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+</div>
+
+{# ══ PARCOURS PRESTATAIRE ══ #}
+<div id="content-presta" class="tab-content">
+<section class="py-20 bg-white">
+  <div class="max-w-5xl mx-auto px-6">
+    <h2 class="font-display font-extrabold text-2xl text-ardoise text-center mb-16">
+      Votre parcours en tant que <span class="text-violet">prestataire</span>
+    </h2>
+    <div class="space-y-0">
+
+      {# Étape 1 — Inscription prestataire #}
+      <div class="flex gap-8 items-start pb-12">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full flex items-center justify-center text-white font-display font-extrabold text-xl z-10" style="background:linear-gradient(135deg,#7C3AED,#A78BFA)">1</div>
+          <div class="w-0.5 flex-1 mt-2" style="background:linear-gradient(180deg,#7C3AED,#1A56E8);min-height:60px"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Créez votre profil prestataire</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Renseignez vos compétences, expérience, langues et disponibilités.
+              Votre profil (<strong>ProfilPrestataire</strong>) sera visible une fois activé.
+            </p>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-violet-pale"><span class="text-xs font-semibold text-violet">👤 Infos personnelles</span></div>
+              <div class="p-3 rounded-xl bg-violet-pale"><span class="text-xs font-semibold text-violet">💼 Compétences</span></div>
+              <div class="p-3 rounded-xl bg-violet-pale"><span class="text-xs font-semibold text-violet">🌍 Langues parlées</span></div>
+              <div class="p-3 rounded-xl bg-violet-pale"><span class="text-xs font-semibold text-violet">📅 Disponibilités</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Étape 2 — Publier des offres (OffrePrestataire + ConditionService + Tarif) #}
+      <div class="flex gap-8 items-start pb-12">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full flex items-center justify-center text-white font-display font-extrabold text-xl z-10" style="background:linear-gradient(135deg,#7C3AED,#A78BFA)">2</div>
+          <div class="w-0.5 flex-1 mt-2" style="background:linear-gradient(180deg,#1A56E8,#7C3AED);min-height:60px"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Publiez vos offres avec fourchette de prix</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Créez des offres avec <strong>prix_min / prix_max</strong>, le mode de tarification
+              et les conditions spécifiques (pièces, nb enfants, jours...).
+              Les tarifs détaillés sont optionnels.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-semibold">Prix min–max</span>
+              <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-semibold">Mode tarification</span>
+              <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-semibold">Conditions</span>
+              <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-semibold">Tarifs détaillés</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Étape 3 — Recevoir et répondre aux propositions #}
+      <div class="flex gap-8 items-start pb-12">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full flex items-center justify-center text-white font-display font-extrabold text-xl z-10" style="background:linear-gradient(135deg,#7C3AED,#A78BFA)">3</div>
+          <div class="w-0.5 flex-1 mt-2" style="background:linear-gradient(180deg,#7C3AED,#1A56E8);min-height:60px"></div>
+        </div>
+        <div class="flex-1 pb-4">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Recevez et négociez des propositions</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Les clients vous envoient des propositions via formulaire. Vous avez <strong>24 heures</strong> pour :
+              accepter, refuser ou faire une <strong>contre-offre</strong>.
+              Les quantités (nb enfants, nb pièces) sont fixées dès la 1ère proposition.
+              Seul le <strong>prix</strong> peut changer.
+            </p>
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-800">
+              ⏱️ Passé 24h sans réponse, la proposition est automatiquement marquée <strong>Expirée</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Étape 4 — Accord et avis #}
+      <div class="flex gap-8 items-start">
+        <div class="flex flex-col items-center flex-shrink-0">
+          <div class="w-14 h-14 rounded-full flex items-center justify-center text-white font-display font-extrabold text-xl" style="background:linear-gradient(135deg,#7C3AED,#A78BFA)">4</div>
+        </div>
+        <div class="flex-1">
+          <div class="card bg-white p-7">
+            <h3 class="font-display font-bold text-xl text-ardoise mb-2">Accord et construction de réputation</h3>
+            <p class="text-ardoise-leger text-sm leading-relaxed mb-4">
+              Après chaque mission, le client laisse un <strong>avis</strong> (1 à 5 étoiles).
+              Les avis sont modérés par l'admin avant publication.
+              Votre <strong>note_moyenne</strong> est recalculée automatiquement.
+            </p>
+            <div class="flex items-center gap-2">
+              <span class="text-yellow-400 text-lg">★★★★★</span>
+              <span class="text-sm font-bold text-ardoise ml-1">= Plus de visibilité dans les recherches</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+</div>
+
+{# Sécurité #}
+<section class="py-16" style="background:#F4F6FF">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="text-center mb-12">
+      <span class="inline-block px-4 py-1.5 rounded-full bg-bleu-pale text-bleu text-xs font-bold uppercase tracking-wider mb-3">Sécurité</span>
+      <h2 class="font-display font-extrabold text-3xl text-ardoise">Votre protection, notre priorité</h2>
+    </div>
+    <div class="grid md:grid-cols-4 gap-5">
+      <div class="card bg-white p-6 text-center">
+        <div class="text-3xl mb-3">🔒</div>
+        <h4 class="font-display font-bold text-sm text-ardoise mb-2">Identité protégée</h4>
+        <p class="text-xs text-ardoise-leger">Coordonnées cachées jusqu'à accord mutuel</p>
+      </div>
+      <div class="card bg-white p-6 text-center">
+        <div class="text-3xl mb-3">✅</div>
+        <h4 class="font-display font-bold text-sm text-ardoise mb-2">Profils vérifiés</h4>
+        <p class="text-xs text-ardoise-leger">Chaque profil validé par notre admin</p>
+      </div>
+      <div class="card bg-white p-6 text-center">
+        <div class="text-3xl mb-3">⚖️</div>
+        <h4 class="font-display font-bold text-sm text-ardoise mb-2">Avis modérés</h4>
+        <p class="text-xs text-ardoise-leger">Avis approuvés avant publication</p>
+      </div>
+      <div class="card bg-white p-6 text-center">
+        <div class="text-3xl mb-3">⏱️</div>
+        <h4 class="font-display font-bold text-sm text-ardoise mb-2">24h pour répondre</h4>
+        <p class="text-xs text-ardoise-leger">Propositions expirées automatiquement</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# FAQ #}
+<section class="py-20 bg-white">
+  <div class="max-w-3xl mx-auto px-6">
+    <div class="text-center mb-12">
+      <h2 class="font-display font-extrabold text-3xl text-ardoise">Questions fréquentes</h2>
+    </div>
+    <div class="space-y-4" id="faq">
+      {% for q, r in faq_items %}
+      <div class="card bg-white overflow-hidden">
+        <button onclick="toggleFaq({{ forloop.counter }})" class="w-full flex items-center justify-between p-5 text-left">
+          <span class="font-semibold text-ardoise text-sm">{{ q }}</span>
+          <span class="text-bleu font-bold text-lg transition-transform" id="faq-icon-{{ forloop.counter }}">+</span>
+        </button>
+        <div class="hidden px-5 pb-5 text-sm text-ardoise-leger leading-relaxed" id="faq-rep-{{ forloop.counter }}">
+          {{ r }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# CTA #}
+<section class="py-12 px-6">
+  <div class="max-w-3xl mx-auto text-center rounded-xl3 p-14 text-white relative overflow-hidden" style="background:linear-gradient(135deg,#0F172A,#1e1b4b)">
+    <div class="absolute -top-10 -right-10 w-48 h-48 rounded-full opacity-30" style="background:radial-gradient(circle,#7C3AED,transparent 70%)"></div>
+    <div class="relative z-10">
+      <h2 class="font-display font-extrabold text-3xl mb-3">Prêt à commencer ?</h2>
+      <p class="text-slate-300 mb-7">Inscription gratuite, profil validé sous 24h.</p>
+      <div class="flex justify-center gap-4 flex-wrap">
+        <a href="{% url 'inscription' %}" class="px-7 py-3.5 rounded-full bg-white text-bleu font-bold hover:-translate-y-1 transition-all">S'inscrire gratuitement</a>
+        <a href="{% url 'recherche' %}"   class="px-7 py-3.5 rounded-full border-2 border-white/40 text-white font-bold hover:bg-white/10 transition-all">Parcourir les profils</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('content-' + tab).classList.add('active');
+  const isClient = tab === 'client';
+  document.getElementById('tab-client').className = isClient
+    ? 'px-6 py-2.5 rounded-full gradient-brand text-white font-bold text-sm transition-all'
+    : 'px-6 py-2.5 rounded-full border-2 border-slate-200 text-slate-500 font-bold text-sm hover:border-bleu hover:text-bleu transition-all';
+  document.getElementById('tab-presta').className = !isClient
+    ? 'px-6 py-2.5 rounded-full font-bold text-sm text-white transition-all'
+    : 'px-6 py-2.5 rounded-full border-2 border-slate-200 text-slate-500 font-bold text-sm hover:border-violet hover:text-violet transition-all';
+  if (!isClient) document.getElementById('tab-presta').style.background = 'linear-gradient(135deg,#7C3AED,#A78BFA)';
+  else document.getElementById('tab-presta').style.background = '';
+}
+
+function toggleFaq(n) {
+  const rep  = document.getElementById('faq-rep-' + n);
+  const icon = document.getElementById('faq-icon-' + n);
+  const isOpen = !rep.classList.contains('hidden');
+  document.querySelectorAll('[id^="faq-rep-"]').forEach(r => r.classList.add('hidden'));
+  document.querySelectorAll('[id^="faq-icon-"]').forEach(i => { i.textContent = '+'; i.style.transform = ''; });
+  if (!isOpen) {
+    rep.classList.remove('hidden');
+    icon.textContent = '−';
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,484 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Détail de la demande{% endblock %}
+
+{% block extra_style %}
+.badge{padding:.25rem .75rem;border-radius:50px;font-size:.7rem;font-weight:700}
+.badge-attente{background:#FFF3CD;color:#856404}
+.badge-cours{background:#DBEAFE;color:#1D4ED8}
+.badge-acceptee{background:#D1FAE5;color:#065F46}
+.badge-refusee{background:#FEE2E2;color:#991B1B}
+.badge-expiree{background:#F3F4F6;color:#6B7280}
+.badge-contre{background:#F5F3FF;color:#6D28D9}
+
+/* Timeline des tours */
+.tour-item{position:relative;padding-left:2.5rem}
+.tour-item::before{content:'';position:absolute;left:.75rem;top:2.5rem;bottom:-1rem;width:2px;background:#E2E8F0}
+.tour-item:last-child::before{display:none}
+.tour-dot{position:absolute;left:0;top:.25rem;width:1.5rem;height:1.5rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:#fff;flex-shrink:0}
+.tour-dot.client{background:linear-gradient(135deg,#1A56E8,#7C3AED)}
+.tour-dot.presta{background:linear-gradient(135deg,#059669,#0D9488)}
+.tour-dot.systeme{background:#94A3B8}
+
+/* Formulaire réponse inline */
+.reponse-card{border:2px solid #FDE68A;border-radius:1.25rem;overflow:hidden}
+.reponse-header{background:linear-gradient(135deg,#FFFBEB,#FEF3C7);padding:1.25rem 1.5rem;border-bottom:1px solid #FDE68A}
+.choix-action{border:2px solid #E2E8F0;border-radius:.875rem;padding:1rem 1.25rem;cursor:pointer;transition:all .2s;display:flex;align-items:flex-start;gap:.875rem}
+.choix-action:hover{border-color:#94A3B8}
+.choix-action.accepter:hover,.choix-action.accepter.actif{border-color:#10B981;background:#F0FDF4}
+.choix-action.contre:hover,.choix-action.contre.actif{border-color:#7C3AED;background:#F5F3FF}
+.choix-action.refuser:hover,.choix-action.refuser.actif{border-color:#EF4444;background:#FEF2F2}
+.choix-action input[type=radio]{margin-top:.15rem;flex-shrink:0;width:1rem;height:1rem}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-6 py-10">
+
+  <div class="mb-6">
+    <a href="{% url 'accueil' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">← Retour</a>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-8">
+
+    {# ══════════════════════════════════════════════COLONNE GAUCHE — Infos + Timeline + Réponse══════════════════════════════════════════════ #}
+    <div class="lg:col-span-2 space-y-5">
+
+      {# ── En-tête demande ── #}
+      <div class="card bg-white p-6">
+        <div class="flex items-start justify-between flex-wrap gap-3 mb-4">
+          <div>
+            <h1 class="font-display font-extrabold text-2xl text-ardoise mb-1">
+              {{ demande.service.get_nom_display }}
+            </h1>
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="text-xs text-ardoise-leger">Demande #{{ demande.pk }} · {{ demande.date|date:"d/m/Y à H:i" }}</span>
+              {% if demande.statut == 'en_attente' %}
+              <span class="badge badge-attente">⏳ En attente de proposition</span>
+              {% elif demande.statut == 'en_cours' %}
+              <span class="badge badge-cours">💬 Négociation en cours</span>
+              {% elif demande.statut == 'acceptee' %}
+              <span class="badge badge-acceptee">✓ Accord conclu</span>
+              {% elif demande.statut == 'refusee' %}
+              <span class="badge badge-refusee">✗ Refusée</span>
+              {% elif demande.statut == 'annulee' %}
+              <span class="badge badge-expiree">Annulée</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        {# Infos client / prestataire #}
+        <div class="grid sm:grid-cols-2 gap-3 mb-4">
+          <div class="p-4 rounded-xl bg-slate-50">
+            <div class="text-xs text-ardoise-leger mb-1">Client</div>
+            <div class="font-bold text-ardoise flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                {{ demande.client.first_name|first|upper }}{{ demande.client.last_name|first|upper }}
+              </div>
+              {{ demande.client.first_name }} {{ demande.client.last_name }}
+            </div>
+            <div class="text-xs text-ardoise-leger mt-1">📍 {{ demande.client.ville }}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50">
+            <div class="text-xs text-ardoise-leger mb-1">Prestataire</div>
+            {% if demande.prestataire %}
+            <div class="font-bold text-ardoise flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                {{ demande.prestataire.first_name|first|upper }}{{ demande.prestataire.last_name|first|upper }}
+              </div>
+              {{ demande.prestataire.first_name }} {{ demande.prestataire.last_name }}
+            </div>
+            <div class="text-xs text-ardoise-leger mt-1">📍 {{ demande.prestataire.ville }}</div>
+            {% else %}
+            <div class="text-sm text-ardoise-leger italic">Aucun prestataire ciblé — demande publique</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# Description du besoin #}
+        <div class="p-4 rounded-xl bg-bleu-pale border border-bleu/10">
+          <div class="text-xs font-bold text-bleu uppercase tracking-wider mb-2">📋 Description du besoin</div>
+          <p class="text-sm text-ardoise leading-relaxed whitespace-pre-line">{{ demande.description }}</p>
+        </div>
+
+        {# Coordonnées — seulement si accord #}
+        {% if demande.statut == 'acceptee' %}
+        <div class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">📞 Coordonnées (accord conclu)</div>
+          {% if est_client and demande.prestataire %}
+          <p class="text-sm font-semibold text-emerald-800">{{ demande.prestataire.telephone }}</p>
+          {% if demande.prestataire.quartier %}<p class="text-xs text-emerald-700 mt-1">Quartier : {{ demande.prestataire.quartier }}, {{ demande.prestataire.ville }}</p>{% endif %}
+          {% elif est_prestataire %}
+          <p class="text-sm font-semibold text-emerald-800">{{ demande.client.telephone }}</p>
+          {% if demande.client.quartier %}<p class="text-xs text-emerald-700 mt-1">Quartier : {{ demande.client.quartier }}, {{ demande.client.ville }}</p>{% endif %}
+          {% endif %}
+        </div>
+        {% else %}
+        <div class="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-800">
+          🔒 Les coordonnées complètes ne seront révélées qu'après accord mutuel.
+        </div>
+        {% endif %}
+      </div>
+
+      {# ── Timeline des propositions ── #}
+      {% if propositions %}
+      <div class="card bg-white p-6">
+        <h2 class="font-display font-bold text-lg text-ardoise mb-6">
+          💬 Historique des propositions
+          <span class="ml-2 text-sm font-normal text-ardoise-leger">({{ propositions|length }} tour{{ propositions|length|pluralize }})</span>
+        </h2>
+
+        <div class="space-y-5">
+          {% for prop in propositions %}
+          <div class="tour-item">
+            {# Dot de la timeline #}
+            <div class="tour-dot {% if prop.auteur == demande.client %}client{% else %}presta{% endif %}">
+              {{ forloop.counter }}
+            </div>
+
+            <div class="p-4 rounded-xl border-2
+              {% if prop.statut == 'acceptee' %}border-emerald-200 bg-emerald-50
+              {% elif prop.statut == 'refusee' or prop.statut == 'expiree' %}border-slate-200 bg-slate-50 opacity-60
+              {% elif prop.statut == 'en_attente' %}border-amber-200 bg-amber-50
+              {% else %}border-slate-200 bg-slate-50{% endif %}">
+
+              {# En-tête du tour #}
+              <div class="flex items-start justify-between flex-wrap gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-full {% if prop.auteur == demande.client %}gradient-brand{% else %}bg-emerald-500{% endif %} flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                    {{ prop.auteur.first_name|first|upper }}{{ prop.auteur.last_name|first|upper }}
+                  </div>
+                  <div>
+                    <span class="font-bold text-sm text-ardoise">
+                      {% if prop.auteur == user %}Vous{% elif prop.auteur == demande.client %}{{ prop.auteur.first_name }} (client){% else %}{{ prop.auteur.first_name }} (prestataire){% endif %}
+                    </span>
+                    <span class="text-xs text-ardoise-leger ml-2">{{ prop.date_proposition|date:"d/m à H:i" }}</span>
+                  </div>
+                </div>
+                <span class="badge
+                  {% if prop.statut == 'en_attente' %}badge-attente
+                  {% elif prop.statut == 'acceptee' %}badge-acceptee
+                  {% elif prop.statut == 'refusee' %}badge-refusee
+                  {% elif prop.statut == 'contre_offre' %}badge-contre
+                  {% else %}badge-expiree{% endif %}">
+                  {% if prop.statut == 'en_attente' %}⏳ En attente
+                  {% elif prop.statut == 'acceptee' %}✓ Acceptée
+                  {% elif prop.statut == 'refusee' %}✗ Refusée
+                  {% elif prop.statut == 'contre_offre' %}↔ Contre-offre envoyée
+                  {% else %}Expirée{% endif %}
+                </span>
+              </div>
+
+              {# Détails chiffrés #}
+              <div class="flex flex-wrap gap-3 mb-3">
+                <div class="px-3 py-2 rounded-xl bg-white border border-current/10 text-center min-w-[90px]">
+                  <div class="text-xs text-ardoise-leger">Prix proposé</div>
+                  <div class="font-bold text-bleu text-sm">{{ prop.prix|floatformat:"0" }} FCFA</div>
+                </div>
+                {% if prop.date_debut %}
+                <div class="px-3 py-2 rounded-xl bg-white border border-current/10 text-center min-w-[90px]">
+                  <div class="text-xs text-ardoise-leger">Début</div>
+                  <div class="font-bold text-ardoise text-sm">{{ prop.date_debut|date:"d/m/Y" }}</div>
+                </div>
+                {% endif %}
+                {% if prop.date_fin %}
+                <div class="px-3 py-2 rounded-xl bg-white border border-current/10 text-center min-w-[90px]">
+                  <div class="text-xs text-ardoise-leger">Fin</div>
+                  <div class="font-bold text-ardoise text-sm">{{ prop.date_fin|date:"d/m/Y" }}</div>
+                </div>
+                {% endif %}
+                {% if prop.statut == 'en_attente' %}
+                <div class="px-3 py-2 rounded-xl bg-amber-100 border border-amber-200 text-center min-w-[90px]">
+                  <div class="text-xs text-amber-700">Expire le</div>
+                  <div class="font-bold text-amber-700 text-sm">{{ prop.date_expiration|date:"d/m à H:i" }}</div>
+                </div>
+                {% endif %}
+              </div>
+
+              {# Note / conditions #}
+              {% if prop.description %}
+              <p class="text-xs text-ardoise-leger italic border-l-2 border-slate-200 pl-3">{{ prop.description }}</p>
+              {% endif %}
+
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {# ══════════════════════════════════════════════════ FORMULAIRE DE RÉPONSE INLINE — CLIENT Visible quand le client doit répondre à une prop════════════════════════════════════════════════════ #}
+      {% if est_client and prop_en_attente and prop_en_attente.auteur != user %}
+      <div class="reponse-card">
+        <div class="reponse-header">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="font-display font-bold text-ardoise mb-0.5">🎯 Une proposition vous attend</h3>
+              <p class="text-xs text-amber-800">
+                De <strong>{{ prop_en_attente.auteur.first_name }} {{ prop_en_attente.auteur.last_name }}</strong>
+                — expire le <strong>{{ prop_en_attente.date_expiration|date:"d/m/Y à H:i" }}</strong>
+              </p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-ardoise-leger">Prix proposé</div>
+              <div class="font-display font-extrabold text-2xl text-bleu">{{ prop_en_attente.prix|floatformat:"0" }} <span class="text-sm font-normal">FCFA</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6">
+          {# Récapitulatif de la proposition #}
+          {% if prop_en_attente.date_debut or prop_en_attente.date_fin or prop_en_attente.description %}
+          <div class="mb-5 flex flex-wrap gap-3">
+            {% if prop_en_attente.date_debut %}
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center min-w-[100px]">
+              <div class="text-xs text-ardoise-leger">Date de début</div>
+              <div class="font-bold text-ardoise text-sm">{{ prop_en_attente.date_debut|date:"d/m/Y" }}</div>
+            </div>
+            {% endif %}
+            {% if prop_en_attente.date_fin %}
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center min-w-[100px]">
+              <div class="text-xs text-ardoise-leger">Date de fin</div>
+              <div class="font-bold text-ardoise text-sm">{{ prop_en_attente.date_fin|date:"d/m/Y" }}</div>
+            </div>
+            {% endif %}
+          </div>
+          {% if prop_en_attente.description %}
+          <div class="mb-5 p-3 rounded-xl bg-slate-50 text-sm text-ardoise-leger italic border-l-4 border-bleu/30">
+            "{{ prop_en_attente.description }}"
+          </div>
+          {% endif %}
+          {% endif %}
+
+          {# Formulaire de réponse #}
+          <form method="POST" action="{% url 'repondre_proposition' prop_en_attente.pk %}" id="form-reponse-client">
+            {% csrf_token %}
+
+            <p class="text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-3">Votre décision</p>
+
+            <div class="space-y-3 mb-5">
+
+              {# Accepter #}
+              <label class="choix-action accepter" onclick="activerChoix(this,'accepter')">
+                <input type="radio" name="action" value="accepter" required>
+                <div class="flex-1">
+                  <div class="font-bold text-emerald-700 text-sm mb-0.5">✓ Accepter la proposition</div>
+                  <div class="text-xs text-emerald-600">
+                    Vous acceptez <strong>{{ prop_en_attente.prix|floatformat:"0" }} FCFA</strong>.
+                    Les coordonnées du prestataire vous seront révélées immédiatement.
+                  </div>
+                </div>
+              </label>
+
+              {# Contre-offre #}
+              <label class="choix-action contre" onclick="activerChoix(this,'contre')">
+                <input type="radio" name="action" value="contre_offre" required>
+                <div class="flex-1">
+                  <div class="font-bold text-violet text-sm mb-0.5">↔ Faire une contre-offre</div>
+                  <div class="text-xs text-ardoise-leger">Proposez un autre prix. Le prestataire aura 24h pour répondre.</div>
+                </div>
+              </label>
+
+              {# Refuser #}
+              <label class="choix-action refuser" onclick="activerChoix(this,'refuser')">
+                <input type="radio" name="action" value="refuser" required>
+                <div class="flex-1">
+                  <div class="font-bold text-red-600 text-sm mb-0.5">✗ Refuser la proposition</div>
+                  <div class="text-xs text-ardoise-leger">La demande restera ouverte pour d'autres prestataires.</div>
+                </div>
+              </label>
+
+            </div>
+
+            {# Bloc contre-offre — prix + message #}
+            <div id="bloc-contre-offre" class="hidden mb-5 p-5 rounded-xl bg-violet-pale border border-violet/20 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+                  Votre contre-prix (FCFA) *
+                </label>
+                <input type="number" name="prix" id="id-contre-prix" class="input-field"
+                  placeholder="Ex : {{ prop_en_attente.prix|floatformat:'0' }}" min="1">
+                <p class="text-xs text-ardoise-leger mt-1">
+                  Prix actuel proposé : <span class="font-bold text-bleu">{{ prop_en_attente.prix|floatformat:"0" }} FCFA</span>
+                </p>
+              </div>
+            </div>
+
+            {# Bouton confirmer #}
+            <button type="submit" id="btn-confirmer"
+              class="w-full py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 hover:shadow-xl transition-all">
+              Confirmer ma réponse →
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      {# Message si client attend une réponse de sa contre-offre #}
+      {% if est_client and prop_en_attente and prop_en_attente.auteur == user %}
+      <div class="card bg-white p-5 border-l-4 border-bleu">
+        <div class="flex items-center gap-3">
+          <div class="text-2xl">⏳</div>
+          <div>
+            <p class="font-bold text-ardoise text-sm">Votre contre-offre a été envoyée</p>
+            <p class="text-xs text-ardoise-leger mt-0.5">
+              <strong>{{ prop_en_attente.prix|floatformat:"0" }} FCFA</strong> — le prestataire a jusqu'au
+              <strong>{{ prop_en_attente.date_expiration|date:"d/m/Y à H:i" }}</strong> pour répondre.
+            </p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    {# ══════════════════════════════════════════════ COLONNE DROITE — Sidebar══════════════════════════════════════════════ #}
+    <div class="space-y-5">
+
+      {# PRESTATAIRE — Envoyer une proposition #}
+      {% if peut_proposer %}
+      <div class="card bg-white p-6 sticky top-24">
+        <h3 class="font-display font-bold text-ardoise mb-1">Envoyer une proposition</h3>
+        <p class="text-xs text-ardoise-leger mb-5">Le client aura <strong>24h</strong> pour répondre.</p>
+
+        {% if form_proposition.errors %}
+        <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200">
+          {% for field in form_proposition %}{% for error in field.errors %}
+          <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+          {% endfor %}{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'detail_demande' demande.pk %}">
+          {% csrf_token %}
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Prix (FCFA) *</label>
+            <input type="number" name="prix" class="input-field" placeholder="Ex : 35 000" min="1" required>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Date début</label>
+              <input type="date" name="date_debut" class="input-field">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Date fin</label>
+              <input type="date" name="date_fin" class="input-field">
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Conditions / Précisions</label>
+            <textarea name="description" class="input-field" rows="3" placeholder="Horaires, conditions, matériel inclus..."></textarea>
+          </div>
+          <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <p class="text-xs text-amber-800">⏱️ Proposition valable <strong>24 heures</strong>. Les coordonnées du client ne sont partagées qu'après accord.</p>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+            Envoyer ma proposition →
+          </button>
+        </form>
+      </div>
+
+      {% elif demande.statut == 'acceptee' %}
+      {# Accord conclu #}
+      <div class="card bg-white p-6 text-center">
+        <div class="text-4xl mb-3">🎉</div>
+        <h3 class="font-display font-bold text-lg text-emerald-700 mb-2">Accord conclu !</h3>
+        {% if est_client and not demande.avis %}
+        <p class="text-xs text-ardoise-leger mb-4">La mission peut démarrer. N'oubliez pas de laisser un avis.</p>
+        <a href="{% url 'laisser_avis' demande.pk %}" class="inline-flex px-5 py-2.5 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+          ⭐ Laisser un avis
+        </a>
+        {% elif est_client %}
+        <p class="text-xs text-emerald-600 font-semibold mt-2">✓ Avis envoyé — en attente de validation</p>
+        {% else %}
+        <p class="text-xs text-ardoise-leger">Les coordonnées du client sont visibles dans le récapitulatif.</p>
+        {% endif %}
+      </div>
+
+      {% else %}
+      {# Statut divers #}
+      <div class="card bg-white p-5">
+        <h3 class="font-display font-bold text-sm text-ardoise mb-2">Statut</h3>
+        <p class="text-sm text-ardoise-leger">
+          {% if demande.statut == 'refusee' %}Cette demande a été refusée.
+          {% elif demande.statut == 'annulee' %}Cette demande a été annulée.
+          {% elif demande.statut == 'en_cours' %}Négociation en cours — attendez la réponse de l'autre partie.
+          {% else %}En attente de proposition d'un prestataire.{% endif %}
+        </p>
+      </div>
+      {% endif %}
+
+      {# Actions rapides #}
+      <div class="card bg-white p-5">
+        <h4 class="font-display font-bold text-sm text-ardoise mb-3">Actions rapides</h4>
+        <div class="space-y-1">
+          <a href="{% url 'dashboard' %}" class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            🏠 Tableau de bord
+          </a>
+          {% if est_client %}
+          <a href="{% url 'recherche' %}" class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            🔍 Chercher d'autres prestataires
+          </a>
+          {% if demande.statut == 'en_attente' or demande.statut == 'en_cours' %}
+          <form action="{% url 'annuler_demande' demande.pk %}" method="POST">
+            {% csrf_token %}
+            <button type="submit" onclick="return confirm('Annuler cette demande ?')"
+              class="w-full text-left flex items-center gap-2 text-sm text-red-400 hover:text-red-600 font-medium transition-colors p-2 rounded-lg hover:bg-red-50">
+              ✗ Annuler cette demande
+            </button>
+          </form>
+          {% endif %}
+          {% endif %}
+          {% if est_prestataire %}
+          <a href="{% url 'creer_offre' %}" class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            ➕ Publier une offre
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function activerChoix(el, type) {
+  // Retirer la classe active de tous
+  document.querySelectorAll('.choix-action').forEach(c => c.classList.remove('actif'));
+  el.classList.add('actif');
+
+  const blocContre = document.getElementById('bloc-contre-offre');
+  const inputPrix  = document.getElementById('id-contre-prix');
+
+  if (type === 'contre') {
+    blocContre.classList.remove('hidden');
+    if (inputPrix) inputPrix.required = true;
+  } else {
+    blocContre.classList.add('hidden');
+    if (inputPrix) { inputPrix.required = false; inputPrix.value = ''; }
+  }
+}
+
+// Validation avant soumission
+const formReponse = document.getElementById('form-reponse-client');
+if (formReponse) {
+  formReponse.addEventListener('submit', function(e) {
+    const action = formReponse.querySelector('input[name="action"]:checked');
+    if (!action) {
+      e.preventDefault();
+      alert('Veuillez choisir une action : accepter, contre-offre ou refuser.');
+      return;
+    }
+    if (action.value === 'contre_offre') {
+      const px = document.getElementById('id-contre-prix');
+      if (!px || !px.value || parseInt(px.value) < 1) {
+        e.preventDefault();
+        alert('Veuillez saisir un contre-prix valide.');
+        return;
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

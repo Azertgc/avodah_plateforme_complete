@@ -1,0 +1,344 @@
+{% extends "avodah/base.html" %} Activer
+{% block title %}AVODAH — Mon profil{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-6 py-10">
+  <div class="mb-8">
+    <a href="{% url 'dashboard' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">
+      ← Retour au tableau de bord
+    </a>
+    <h1 class="font-display font-extrabold text-3xl text-ardoise mt-3 mb-1">Mon profil</h1>
+    <p class="text-ardoise-leger">Gérez vos informations personnelles</p>
+  </div>
+
+  {# Messages Django #}
+  {% if messages %}
+  {% for msg in messages %}
+  <div class="mb-4 px-5 py-3 rounded-xl text-sm font-semibold
+    {% if msg.tags == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+    {% elif msg.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+    {% else %}bg-bleu-pale text-bleu border border-bleu/20{% endif %}">
+    {{ msg }}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <div class="grid lg:grid-cols-3 gap-6">
+
+    {# ══ COLONNE PRINCIPALE ══ #}
+    <div class="lg:col-span-2 space-y-6">
+
+      {# Infos utilisateur — ModifierUtilisateurForm #}
+      <div class="card bg-white p-7">
+        <div class="flex items-start gap-5 mb-6">
+          <div class="w-20 h-20 rounded-2xl gradient-brand flex items-center justify-center text-white font-display font-extrabold text-2xl flex-shrink-0">
+            {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-xl text-ardoise">
+              {{ user.first_name }} {{ user.last_name }}
+            </h2>
+            <p class="text-ardoise-leger text-sm mb-2">
+              {{ user.get_role_display }} · {{ user.ville }}
+            </p>
+            {# Utilisateur.telephone — USERNAME_FIELD, non modifiable #}
+            <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-bold">
+              📞 {{ user.telephone }}
+            </span>
+          </div>
+        </div>
+
+        {# Formulaire modification profil utilisateur #}
+        <form action="{% url 'dashboard_profil' %}" method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          {% if form_user.errors %}
+          <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200">
+            {% for field in form_user %}{% for error in field.errors %}
+            <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+            {% endfor %}{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Prénom</label>
+              {# Utilisateur.first_name #}
+              <input class="input-field" name="first_name" value="{{ user.first_name }}">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Nom</label>
+              {# Utilisateur.last_name #}
+              <input class="input-field" name="last_name" value="{{ user.last_name }}">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Ville</label>
+              {# Utilisateur.ville #}
+              <input class="input-field" name="ville" value="{{ user.ville }}" placeholder="Ex : Abidjan">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Quartier</label>
+              {# Utilisateur.quartier — masqué avant accord #}
+              <input class="input-field" name="quartier" value="{{ user.quartier }}" placeholder="Ex : Cocody">
+            </div>
+          </div>
+
+          {# Téléphone non modifiable — c'est l'identifiant de connexion #}
+          <div class="mt-4 p-3 rounded-xl bg-slate-50 text-xs text-ardoise-leger">
+            📞 Téléphone (identifiant de connexion) : <strong class="text-ardoise">{{ user.telephone }}</strong>
+            — Ce champ ne peut pas être modifié.
+          </div>
+
+          <button type="submit" name="save_user" value="1"
+            class="mt-5 px-6 py-3 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+            Enregistrer les modifications
+          </button>
+        </form>
+      </div>
+
+      {# Profil prestataire — ProfilPrestaForm (si role = prestataire) #}
+      {% if user.est_prestataire %}
+      <div class="card bg-white p-7">
+        <h3 class="font-display font-bold text-lg text-ardoise mb-5">Profil public prestataire</h3>
+        <p class="text-ardoise-leger text-sm mb-5">
+          Ces informations sont visibles par les clients sur votre profil.
+        </p>
+
+        {% if form_presta %}
+        <form action="{% url 'dashboard_profil' %}" method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          {% if form_presta.errors %}
+          <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200">
+            {% for field in form_presta %}{% for error in field.errors %}
+            <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+            {% endfor %}{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="space-y-4">
+            {# ProfilPrestataire.description #}
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+                Description / Bio
+              </label>
+              <textarea name="description" class="input-field" rows="3"
+                placeholder="Décrivez votre expérience, vos compétences...">{{ form_presta.description.value|default:'' }}</textarea>
+            </div>
+
+            {# ProfilPrestataire.langues #}
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+                Langues parlées
+              </label>
+              <input type="text" name="langues" class="input-field"
+                value="{{ form_presta.langues.value|default:'' }}"
+                placeholder="Ex : Français, Dioula, Baoulé">
+            </div>
+
+            {# ProfilPrestataire.annees_experience #}
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+                Années d'expérience
+              </label>
+              <select name="annees_experience" class="input-field">
+                {% for val, label in form_presta.annees_experience.field.choices %}
+                <option value="{{ val }}"
+                  {% if form_presta.annees_experience.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>
+                  {{ label }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            {# ProfilPrestataire.photo #}
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+                Photo de profil
+              </label>
+              {% if form_presta.instance.photo %}
+              <div class="flex items-center gap-3 mb-2">
+                <img src="{{ form_presta.instance.photo.url }}" alt="Photo actuelle"
+                  class="w-12 h-12 rounded-full object-cover border-2 border-bleu/20">
+                <span class="text-xs text-ardoise-leger">Photo actuelle</span>
+              </div>
+              {% endif %}
+              <input type="file" name="photo" accept="image/*" class="input-field">
+            </div>
+
+            {# ProfilPrestataire.disponible #}
+            <div>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" name="disponible" value="1"
+                  {% if form_presta.disponible.value %}checked{% endif %}
+                  class="w-5 h-5 rounded">
+                <div>
+                  <div class="font-semibold text-sm text-ardoise">Disponible actuellement</div>
+                  <div class="text-xs text-ardoise-leger">Décochez si vous êtes en poste</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" name="save_presta" value="1"
+            class="mt-5 px-6 py-3 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+            Mettre à jour le profil public
+          </button>
+        </form>
+
+        {% else %}
+        {# Profil prestataire pas encore créé #}
+        <div class="text-center py-8">
+          <p class="text-ardoise-leger text-sm mb-4">
+            Votre profil prestataire n'a pas encore été configuré.
+          </p>
+          <p class="text-xs text-ardoise-leger">
+            Il sera créé automatiquement. Rechargez la page si ce message persiste.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+
+      {# Mes offres — Offre #}
+      <div class="card bg-white p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-display font-bold text-lg text-ardoise">Mes offres</h3>
+          <a href="{% url 'creer_offre' %}"
+            class="px-4 py-2 rounded-full gradient-brand text-white text-xs font-bold hover:-translate-y-0.5 transition-all">
+            + Nouvelle offre
+          </a>
+        </div>
+        {% with offres=user.offres.all %}
+        {% if offres %}
+        <div class="space-y-3">
+          {% for offre in offres %}
+          <div class="flex items-center justify-between p-4 rounded-xl {% if offre.est_active %}bg-slate-50{% else %}bg-red-50 opacity-70{% endif %}">
+            <div>
+              <div class="font-semibold text-sm text-ardoise">{{ offre.type_service }}</div>
+              <div class="text-xs text-bleu font-bold">{{ offre.prix|floatformat:"0" }} FCFA / {{ offre.unite }}</div>
+              {% if not offre.est_active %}
+              <div class="text-xs text-red-500 font-semibold mt-0.5">⚠ Offre désactivée</div>
+              {% endif %}
+            </div>
+            <div class="flex gap-2 items-center">
+              <a href="{% url 'modifier_offre' offre.pk %}"
+                class="px-3 py-1.5 rounded-full border-2 border-bleu text-bleu text-xs font-bold hover:bg-bleu hover:text-white transition-all">
+                Modifier
+              </a>
+              {# ✅ Bouton toggle : Désactiver ↔ Activer selon est_active #}
+              <form action="{% url 'supprimer_offre' offre.pk %}" method="POST" class="inline">
+                {% csrf_token %}
+                {% if offre.est_active %}
+                <button type="submit"
+                  onclick="return confirm('Désactiver cette offre ?')"
+                  class="px-3 py-1.5 rounded-full bg-red-50 text-red-500 text-xs font-bold hover:bg-red-100 transition-all border border-red-200">
+                  Désactiver
+                </button>
+                {% else %}
+                <button type="submit"
+                  onclick="return confirm('Réactiver cette offre ?')"
+                  class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold hover:bg-emerald-100 transition-all border border-emerald-200">
+                  ✓ Activer
+                </button>
+                {% endif %}
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8">
+          <p class="text-2xl mb-3">📢</p>
+          <p class="text-ardoise-leger text-sm mb-4">Aucune offre publiée.</p>
+          <a href="{% url 'creer_offre' %}"
+            class="inline-flex px-5 py-2.5 rounded-full gradient-brand text-white font-semibold text-sm hover:-translate-y-0.5 transition-all">
+            Créer ma première offre →
+          </a>
+        </div>
+        {% endif %}
+        {% endwith %}
+      </div>
+
+      {% endif %}
+      {# Fin bloc prestataire #}
+
+    </div>
+
+    {# ══ COLONNE DROITE ══ #}
+    <div class="space-y-4">
+
+      {# Résumé compte #}
+      <div class="card bg-white p-5">
+        <h4 class="font-display font-bold text-sm text-ardoise mb-4">Résumé du compte</h4>
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between">
+            <span class="text-ardoise-leger">Rôle</span>
+            <span class="font-semibold text-ardoise">{{ user.get_role_display }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-ardoise-leger">Téléphone</span>
+            <span class="font-semibold text-ardoise">{{ user.telephone }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-ardoise-leger">Ville</span>
+            <span class="font-semibold text-ardoise">{{ user.ville|default:"—" }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-ardoise-leger">Inscrit le</span>
+            <span class="font-semibold text-ardoise">{{ user.date_inscription|date:"d/m/Y" }}</span>
+          </div>
+          {% if user.est_prestataire and profil %}
+          <div class="flex justify-between">
+            <span class="text-ardoise-leger">Note moyenne</span>
+            <span class="font-semibold text-ardoise">{{ profil.note_moyenne }}★</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-ardoise-leger">Avis reçus</span>
+            <span class="font-semibold text-ardoise">{{ profil.nb_avis }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Liens rapides #}
+      <div class="card bg-white p-5">
+        <h4 class="font-display font-bold text-sm text-ardoise mb-3">Navigation rapide</h4>
+        <div class="space-y-2">
+          <a href="{% url 'dashboard' %}"
+            class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            🏠 Tableau de bord
+          </a>
+          <a href="{% url 'dashboard' %}"
+            class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            📋 Mes demandes
+          </a>
+          {% if user.est_prestataire %}
+          <a href="{% url 'creer_offre' %}"
+            class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            ➕ Créer une offre
+          </a>
+          {% else %}
+          <a href="{% url 'recherche' %}"
+            class="flex items-center gap-2 text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors p-2 rounded-lg hover:bg-bleu-pale">
+            🔍 Chercher un prestataire
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Zone danger #}
+      <div class="card bg-white p-5">
+        <h4 class="font-bold text-sm text-red-500 mb-3">Zone de danger</h4>
+        <form action="{% url 'deconnexion' %}" method="POST">
+          {% csrf_token %}
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl border-2 border-red-200 text-red-500 font-bold text-xs hover:bg-red-50 transition-all">
+            Se déconnecter
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

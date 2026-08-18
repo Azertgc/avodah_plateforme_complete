@@ -1,0 +1,412 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Publier une demande{% endblock %}
+
+{% block extra_style %}
+.service-card{border:2px solid #E2E8F0;border-radius:1rem;padding:1rem;cursor:pointer;transition:all .2s;text-align:center}
+.service-card:hover{border-color:#1A56E8;background:#EFF4FF}
+.service-card.selected{border-color:#1A56E8;background:#EFF4FF}
+.champs-service{display:none}
+.champs-service.visible{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.champ-group{margin-bottom:1.25rem}
+.champ-group label{display:block;font-size:.75rem;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem}
+.champ-group .input-field{width:100%}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:640px){.grid-2{grid-template-columns:1fr}}
+.checkbox-label{display:flex;align-items:center;gap:.5rem;font-size:.875rem;cursor:pointer;padding:.5rem 0}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-6 py-10">
+
+  <div class="mb-6">
+    <a href="{% url 'accueil' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">← Retour à l'accueil</a>
+  </div>
+
+  <div class="mb-8">
+    <h1 class="font-display font-extrabold text-3xl text-ardoise mb-2">Publier une demande de service</h1>
+    <p class="text-ardoise-leger leading-relaxed">
+      Décrivez votre besoin en détail. Les prestataires disponibles pourront vous envoyer leurs propositions.
+      Vos coordonnées resteront <strong>masquées</strong> jusqu'à accord mutuel.
+    </p>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-8">
+
+    {# ══ FORMULAIRE ══ #}
+    <div class="lg:col-span-2">
+
+      {% if form.errors %}
+      <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200">
+        <p class="text-red-700 font-semibold text-sm mb-2">⚠ Veuillez corriger les erreurs :</p>
+        {% for field in form %}{% for error in field.errors %}
+        <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+        {% endfor %}{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{% url 'publier_demande' %}" id="form-demande">
+        {% csrf_token %}
+
+        {# ══ ÉTAPE 1 : Service ══ #}
+        <div class="card bg-white p-7 mb-5">
+          <h2 class="font-display font-bold text-lg text-ardoise mb-4">
+            <span class="inline-flex w-7 h-7 rounded-full gradient-brand text-white text-xs font-bold items-center justify-center mr-2">1</span>
+            Choisissez le type de service
+          </h2>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            {% for service in services %}
+            <div class="service-card" onclick="selectService('{{ service.nom }}', '{{ service.get_nom_display }}', this)">
+              <div class="text-2xl mb-1">
+                {% if service.nom == 'nettoyage_maison' %}🏠
+                {% elif service.nom == 'nettoyage_bureau' %}🏢
+                {% elif service.nom == 'grand_menage' %}🎉
+                {% elif service.nom == 'lessive' %}👕
+                {% elif service.nom == 'vaisselle' %}🍽️
+                {% elif service.nom == 'garde_nounou' %}👶
+                {% elif service.nom == 'garde_babysitter' %}🧒
+                {% elif service.nom == 'cuisine_evenement' %}🍳
+                {% endif %}
+              </div>
+              <div class="text-xs font-semibold text-ardoise">{{ service.get_nom_display }}</div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div id="service-selectionne" class="hidden mb-2 p-3 rounded-xl bg-bleu-pale border border-bleu/20">
+            <p class="text-xs text-bleu font-semibold">✓ Service sélectionné : <span id="service-label" class="font-bold"></span></p>
+          </div>
+          <div class="hidden">{{ form.service }}</div>
+        </div>
+
+        {# ══ ÉTAPE 2 : Champs selon le service ══ #}
+        <div class="card bg-white p-7 mb-5" id="bloc-details" style="display:none">
+          <h2 class="font-display font-bold text-lg text-ardoise mb-5">
+            <span class="inline-flex w-7 h-7 rounded-full gradient-brand text-white text-xs font-bold items-center justify-center mr-2">2</span>
+            Précisez votre besoin
+          </h2>
+
+          {# ── Champ commun : Budget ── #}
+          <div class="champ-group">
+            <label>💰 Budget souhaité (FCFA)</label>
+            <input type="number" name="prix_voulu" id="id_prix_voulu" class="input-field" placeholder="Ex : 15000" min="0">
+            <p class="text-xs text-ardoise-leger mt-1">Indiquez votre budget maximum, les prestataires vous feront une proposition.</p>
+          </div>
+
+          {# ── Champ commun : Date de début ── #}
+          <div class="champ-group">
+            <label>📅 Date de début souhaitée</label>
+            <input type="date" name="date_debut" id="id_date_debut" class="input-field">
+          </div>
+
+          {# ── Nettoyage Maison / Bureau / Grand Ménage ── #}
+          <div id="champs-nettoyage" class="champs-service">
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>🏠 Nombre de pièces *</label>
+                <input type="number" name="nb_pieces" class="input-field" placeholder="Ex : 4" min="1">
+              </div>
+              <div class="champ-group">
+                <label>📐 Superficie (m²)</label>
+                <input type="number" name="superficie" class="input-field" placeholder="Ex : 80" min="0">
+              </div>
+            </div>
+            <div class="champ-group">
+              <label>🔁 Fréquence</label>
+              <select name="frequence" class="input-field">
+                <option value="">-- Choisir --</option>
+                <option value="ponctuel">Ponctuel (une seule fois)</option>
+                <option value="hebdomadaire">Hebdomadaire</option>
+                <option value="bimensuel">2 fois par mois</option>
+                <option value="mensuel">Mensuel</option>
+              </select>
+            </div>
+            <div class="champ-group">
+              <label>Options souhaitées</label>
+              <label class="checkbox-label"><input type="checkbox" name="avec_vaisselle" value="1"> Vaisselle incluse</label>
+              <label class="checkbox-label"><input type="checkbox" name="avec_lessive" value="1"> Lessive incluse</label>
+            </div>
+          </div>
+
+          {# ── Lessive ── #}
+          <div id="champs-lessive" class="champs-service">
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>👕 Quantité estimée (kg)</label>
+                <input type="number" name="nb_kg" class="input-field" placeholder="Ex : 5" min="0" step="0.5">
+              </div>
+              <div class="champ-group">
+                <label>🔁 Fréquence</label>
+                <select name="frequence" class="input-field">
+                  <option value="">-- Choisir --</option>
+                  <option value="ponctuel">Ponctuel</option>
+                  <option value="hebdomadaire">Hebdomadaire</option>
+                  <option value="mensuel">Mensuel</option>
+                </select>
+              </div>
+            </div>
+            <div class="champ-group">
+              <label class="checkbox-label"><input type="checkbox" name="avec_repassage" value="1"> Repassage inclus</label>
+            </div>
+          </div>
+
+          {# ── Vaisselle ── #}
+          <div id="champs-vaisselle" class="champs-service">
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>🍽️ Nombre de couverts / assiettes</label>
+                <input type="number" name="nb_couverts" class="input-field" placeholder="Ex : 100" min="1">
+              </div>
+              <div class="champ-group">
+                <label>📅 Date de l'événement</label>
+                <input type="date" name="date_evenement" class="input-field">
+              </div>
+            </div>
+          </div>
+
+          {# ── Garde Nounou ── #}
+          <div id="champs-nounou" class="champs-service">
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>👶 Nombre d'enfants *</label>
+                <input type="number" name="nb_enfants" class="input-field" placeholder="Ex : 2" min="1" max="10">
+              </div>
+              <div class="champ-group">
+                <label>🎂 Âges des enfants</label>
+                <input type="text" name="ages_enfants" class="input-field" placeholder="Ex : 2 ans, 4 ans">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>📆 Durée souhaitée (mois)</label>
+                <input type="number" name="nb_mois" class="input-field" placeholder="Ex : 3" min="1">
+              </div>
+              <div class="champ-group">
+                <label>🕐 Horaires souhaités</label>
+                <input type="text" name="horaires" class="input-field" placeholder="Ex : 7h–18h du lundi au vendredi">
+              </div>
+            </div>
+            <div class="champ-group">
+              <label>📋 Tâches demandées</label>
+              <input type="text" name="taches" class="input-field" placeholder="Ex : repas, devoirs, promenades...">
+            </div>
+          </div>
+
+          {# ── Baby-Sitter ── #}
+          <div id="champs-babysitter" class="champs-service">
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>🧒 Nombre d'enfants *</label>
+                <input type="number" name="nb_enfants" class="input-field" placeholder="Ex : 1" min="1" max="10">
+              </div>
+              <div class="champ-group">
+                <label>🎂 Âges des enfants</label>
+                <input type="text" name="ages_enfants" class="input-field" placeholder="Ex : 3 ans, 6 ans">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>📆 Nombre de jours / semaine *</label>
+                <input type="number" name="nb_jours" class="input-field" placeholder="Ex : 3" min="1" max="7">
+              </div>
+              <div class="champ-group">
+                <label>📅 Jours souhaités</label>
+                <input type="text" name="jours_dispo" class="input-field" placeholder="Ex : lundi, mercredi, vendredi">
+              </div>
+            </div>
+            <div class="champ-group">
+              <label>🕐 Horaires par journée</label>
+              <input type="text" name="horaires" class="input-field" placeholder="Ex : 8h–17h">
+            </div>
+          </div>
+
+          {# ── Cuisine Événement ── #}
+          <div id="champs-cuisine" class="champs-service">
+            <div class="grid-2">
+              <div class="champ-group">
+                <label>👥 Nombre de personnes *</label>
+                <input type="number" name="nb_personnes" class="input-field" placeholder="Ex : 50" min="1">
+              </div>
+              <div class="champ-group">
+                <label>📅 Date de l'événement</label>
+                <input type="date" name="date_evenement" class="input-field">
+              </div>
+            </div>
+            <div class="champ-group">
+              <label>🍲 Types de plats souhaités</label>
+              <input type="text" name="type_plats" class="input-field" placeholder="Ex : riz sauce arachide, attiéké, grillades...">
+            </div>
+            <div class="champ-group">
+              <label class="checkbox-label"><input type="checkbox" name="fournitures_incluses" value="1"> Les fournitures (marmites, gaz...) sont fournies par le client</label>
+            </div>
+          </div>
+
+        </div>
+
+        {# ══ ÉTAPE 3 : Description libre ══ #}
+        <div class="card bg-white p-7 mb-5" id="bloc-description" style="display:none">
+          <h2 class="font-display font-bold text-lg text-ardoise mb-4">
+            <span class="inline-flex w-7 h-7 rounded-full gradient-brand text-white text-xs font-bold items-center justify-center mr-2">3</span>
+            Informations complémentaires
+          </h2>
+          <div class="champ-group">
+            <label>Description détaillée <span class="font-normal normal-case">(optionnel si vous avez tout précisé ci-dessus)</span></label>
+            <textarea name="description" class="input-field" id="id_description" rows="4"
+              placeholder="Ajoutez ici toute information utile que vous n'avez pas pu préciser ci-dessus : exigences particulières, langue souhaitée, expérience requise...">{{ form.description.value|default:'' }}</textarea>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 mb-0">
+            <p class="text-sm font-semibold text-amber-800 mb-1">🔒 Vos données sont protégées</p>
+            <p class="text-xs text-amber-700 leading-relaxed">
+              Votre numéro de téléphone et votre adresse précise ne seront communiqués à un prestataire <strong>qu'après accord mutuel confirmé</strong>.
+              Ne partagez pas ces informations dans la description.
+            </p>
+          </div>
+        </div>
+
+        {# ══ BOUTONS ══ #}
+        <div class="flex gap-3" id="bloc-boutons" style="display:none">
+          <a href="{% url 'accueil' %}" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm text-center hover:border-bleu hover:text-bleu transition-all">
+            Annuler
+          </a>
+          <button type="submit" id="btn-publier" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+            Publier ma demande →
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    {# ══ COLONNE DROITE ══ #}
+    <div class="space-y-5">
+      <div class="card bg-white p-5">
+        <h3 class="font-display font-bold text-ardoise mb-4">Comment ça marche ?</h3>
+        <div class="space-y-4">
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-xs flex-shrink-0">1</div>
+            <div><div class="font-semibold text-sm text-ardoise">Vous publiez</div><div class="text-xs text-ardoise-leger">Décrivez votre besoin avec tous les détails</div></div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-xs flex-shrink-0">2</div>
+            <div><div class="font-semibold text-sm text-ardoise">Les prestataires voient</div><div class="text-xs text-ardoise-leger">Votre demande apparaît sur l'accueil des prestataires</div></div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-xs flex-shrink-0">3</div>
+            <div><div class="font-semibold text-sm text-ardoise">Ils vous proposent</div><div class="text-xs text-ardoise-leger">Vous recevez des propositions avec prix et conditions</div></div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-7 h-7 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-xs flex-shrink-0">4</div>
+            <div><div class="font-semibold text-sm text-ardoise">Vous acceptez</div><div class="text-xs text-ardoise-leger">Après accord, les coordonnées sont partagées</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bg-white p-5">
+        <h3 class="font-display font-bold text-ardoise mb-3">Conseils</h3>
+        <ul class="space-y-2 text-xs text-ardoise-leger">
+          <li class="flex gap-2"><span class="text-bleu font-bold flex-shrink-0">✓</span>Précisez votre budget pour recevoir des propositions adaptées</li>
+          <li class="flex gap-2"><span class="text-bleu font-bold flex-shrink-0">✓</span>Indiquez vos disponibilités et la date souhaitée</li>
+          <li class="flex gap-2"><span class="text-bleu font-bold flex-shrink-0">✓</span>Plus votre demande est précise, mieux c'est</li>
+          <li class="flex gap-2"><span class="text-red-400 font-bold flex-shrink-0">✗</span>Ne mettez pas votre téléphone dans la description</li>
+        </ul>
+      </div>
+
+      <div class="card bg-white p-5 text-center">
+        <p class="text-xs text-ardoise-leger mb-3">Vous préférez choisir vous-même ?</p>
+        <a href="{% url 'recherche' %}" class="inline-flex px-5 py-2.5 rounded-full border-2 border-bleu text-bleu font-bold text-sm hover:bg-bleu hover:text-white transition-all">
+          🔍 Parcourir les prestataires
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Map service nom → id du bloc de champs spécifiques
+const CHAMPS_MAP = {
+  'nettoyage_maison':  'nettoyage',
+  'nettoyage_bureau':  'nettoyage',
+  'grand_menage':      'nettoyage',
+  'lessive':           'lessive',
+  'vaisselle':         'vaisselle',
+  'garde_nounou':      'nounou',
+  'garde_babysitter':  'babysitter',
+  'cuisine_evenement': 'cuisine',
+};
+
+let serviceActuel = null;
+
+function selectService(nom, label, el) {
+  // Déselectionner toutes les cartes
+  document.querySelectorAll('.service-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+
+  // Remplir le select Django caché
+  const sel = document.querySelector('select[name="service"]');
+  if (sel) {
+    [...sel.options].forEach(o => {
+      o.selected = (o.text.trim().toLowerCase() === label.toLowerCase());
+    });
+  }
+
+  // Afficher le badge service sélectionné
+  document.getElementById('service-selectionne').classList.remove('hidden');
+  document.getElementById('service-label').textContent = label;
+
+  // Cacher tous les blocs de champs spécifiques
+  document.querySelectorAll('.champs-service').forEach(el => {
+    el.classList.remove('visible');
+    el.style.display = 'none';
+  });
+
+  // Afficher le bon bloc
+  const blocId = CHAMPS_MAP[nom];
+  if (blocId) {
+    const bloc = document.getElementById('champs-' + blocId);
+    if (bloc) {
+      bloc.style.display = 'block';
+      setTimeout(() => bloc.classList.add('visible'), 10);
+    }
+  }
+
+  // Afficher les sections suivantes
+  document.getElementById('bloc-details').style.display = 'block';
+  document.getElementById('bloc-description').style.display = 'block';
+  document.getElementById('bloc-boutons').style.display = 'flex';
+
+  serviceActuel = nom;
+}
+
+// Validation avant soumission
+document.getElementById('form-demande').addEventListener('submit', function(e) {
+  const sel = document.querySelector('select[name="service"]');
+  if (!sel || !sel.value) {
+    e.preventDefault();
+    alert('Veuillez choisir un type de service.');
+    return;
+  }
+  // La description n'est plus obligatoire si les champs spécifiques sont remplis
+  // On la rend optionnelle en retirant le required s'il est présent
+  const desc = document.getElementById('id_description');
+  if (desc) desc.removeAttribute('required');
+});
+
+// Pré-sélectionner si erreur de formulaire
+document.addEventListener('DOMContentLoaded', function() {
+  const sel = document.querySelector('select[name="service"]');
+  if (sel && sel.value) {
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && opt.value) {
+      document.getElementById('bloc-details').style.display = 'block';
+      document.getElementById('bloc-description').style.display = 'block';
+      document.getElementById('bloc-boutons').style.display = 'flex';
+      document.getElementById('service-selectionne').classList.remove('hidden');
+      document.getElementById('service-label').textContent = opt.text;
+    }
+  }
+});
+</script>
+{% endblock %}

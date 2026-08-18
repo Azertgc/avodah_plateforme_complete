@@ -1,0 +1,245 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Rechercher un prestataire{% endblock %}
+
+{% block extra_style %}
+select.input-field{-webkit-appearance:none;appearance:none}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-6 py-10">
+  <div class="mb-8">
+    <h1 class="font-display font-extrabold text-3xl lg:text-4xl text-ardoise mb-2">Rechercher un prestataire</h1>
+    <p class="text-ardoise-leger">
+      <span class="font-bold text-ardoise">{{ total }}</span>
+      prestataire{{ total|pluralize }} trouvé{{ total|pluralize }}
+    </p>
+  </div>
+
+  <div class="flex gap-8 items-start">
+
+    {# ══ SIDEBAR FILTRES ══ #}
+    <aside class="hidden lg:block w-72 flex-shrink-0">
+      <form method="GET" action="{% url 'recherche' %}" class="card p-6 sticky top-24">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-ardoise">Filtres</h2>
+          <a href="{% url 'recherche' %}" class="text-xs text-bleu font-semibold hover:underline">Réinitialiser</a>
+        </div>
+        <div class="space-y-5">
+
+          {# Service.NOM_CHOICES #}
+          <div>
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Type de service</label>
+            <select name="service" class="input-field">
+              <option value="">Tous les services</option>
+              {% for val, label in form.fields.service.choices %}
+              {% if val %}
+              <option value="{{ val }}" {% if filtres.service == val %}selected{% endif %}>{{ label }}</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+
+          {# Utilisateur.ville #}
+          <div>
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Ville</label>
+            <input type="text" name="ville" value="{{ filtres.ville|default:'' }}"
+              class="input-field" placeholder="Ex : Abidjan, Cocody...">
+          </div>
+
+          {# Offre.prix → budget max client #}
+          <div>
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Budget max (FCFA)</label>
+            <input type="number" name="budget_max" value="{{ filtres.budget_max|default:'' }}"
+              class="input-field" placeholder="Ex : 50 000" min="0">
+          </div>
+
+          {# ProfilPrestataire.note_moyenne #}
+          <div>
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Note minimale</label>
+            <div class="flex gap-2">
+              <button type="button" onclick="setNote(4,this)"
+                class="flex-1 py-2 rounded-lg text-xs font-bold {% if filtres.note_min == '4' %}bg-bleu text-white{% else %}bg-slate-100 text-slate-600{% endif %}">4★+</button>
+              <button type="button" onclick="setNote(3,this)"
+                class="flex-1 py-2 rounded-lg text-xs font-bold {% if filtres.note_min == '3' %}bg-bleu text-white{% else %}bg-slate-100 text-slate-600{% endif %}">3★+</button>
+              <button type="button" onclick="setNote(0,this)"
+                class="flex-1 py-2 rounded-lg text-xs font-bold {% if not filtres.note_min %}bg-bleu text-white{% else %}bg-slate-100 text-slate-600{% endif %}">Tous</button>
+            </div>
+            <input type="hidden" name="note_min" id="note-min-input" value="{{ filtres.note_min|default:'' }}">
+          </div>
+
+          {# ProfilPrestataire.annees_experience #}
+          <div>
+            <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Expérience minimale</label>
+            <select name="exp_min" class="input-field">
+              <option value="">Peu importe</option>
+              <option value="1" {% if filtres.exp_min == '1' %}selected{% endif %}>1 an et +</option>
+              <option value="3" {% if filtres.exp_min == '3' %}selected{% endif %}>3 ans et +</option>
+              <option value="5" {% if filtres.exp_min == '5' %}selected{% endif %}>5 ans et +</option>
+            </select>
+          </div>
+
+          {# ProfilPrestataire.disponible #}
+          <div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="disponible" value="1"
+                {% if filtres.disponible %}checked{% endif %} class="w-4 h-4 rounded">
+              <span class="text-sm text-ardoise font-medium">Disponibles uniquement</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+            Appliquer les filtres
+          </button>
+        </div>
+      </form>
+    </aside>
+
+    {# ══ RÉSULTATS ══ #}
+    <div class="flex-1">
+
+      {# Barre tri #}
+      <div class="flex gap-3 mb-5 flex-wrap justify-between items-center">
+        <p class="text-sm text-ardoise-leger">
+          <span class="font-bold text-ardoise">{{ total }}</span> résultat{{ total|pluralize }}
+        </p>
+        <form method="GET" action="{% url 'recherche' %}" class="flex gap-2">
+          {% for key, value in filtres.items %}
+          {% if key != 'tri' and key != 'page' and value %}
+          <input type="hidden" name="{{ key }}" value="{{ value }}">
+          {% endif %}
+          {% endfor %}
+          <select name="tri" class="input-field w-auto text-xs" onchange="this.form.submit()">
+            <option value="-note_moyenne" {% if filtres.tri == '-note_moyenne' or not filtres.tri %}selected{% endif %}>Note (↓)</option>
+            <option value="-annees_experience" {% if filtres.tri == '-annees_experience' %}selected{% endif %}>Expérience (↓)</option>
+          </select>
+        </form>
+      </div>
+
+      {# Grille résultats #}
+      <div class="grid md:grid-cols-2 gap-5">
+        {% for presta in page_obj %}
+        <div class="card bg-white overflow-hidden">
+          <div class="p-5 flex items-start gap-4">
+
+            {# ProfilPrestataire.photo ou initiales #}
+            {% if presta.photo %}
+            <img src="{{ presta.photo.url }}" alt="{{ presta.utilisateur.first_name }}"
+              class="w-14 h-14 rounded-full object-cover flex-shrink-0">
+            {% else %}
+            <div class="w-14 h-14 rounded-full gradient-brand flex items-center justify-center text-white font-display font-bold text-lg flex-shrink-0">
+              {{ presta.utilisateur.first_name|first|upper }}{{ presta.utilisateur.last_name|first|upper }}
+            </div>
+            {% endif %}
+
+            <div class="flex-1">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="font-bold text-ardoise">
+                    {{ presta.utilisateur.first_name }} {{ presta.utilisateur.last_name }}
+                  </div>
+                  <div class="text-xs text-ardoise-leger">{{ presta.utilisateur.ville }}</div>
+                </div>
+                {# ProfilPrestataire.disponible #}
+                {% if presta.disponible %}
+                <span class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold flex-shrink-0 ml-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>Libre
+                </span>
+                {% else %}
+                <span class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-xs font-bold flex-shrink-0 ml-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span>En poste
+                </span>
+                {% endif %}
+              </div>
+              {# ProfilPrestataire.note_moyenne — calculé via signal #}
+              <div class="flex items-center gap-1 mt-1.5">
+                <span class="text-yellow-400 text-sm">★★★★★</span>
+                <span class="text-xs font-semibold text-ardoise ml-1">
+                  {{ presta.note_moyenne }} ({{ presta.nb_avis }} avis)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 pb-4">
+            {# Offres actives — Offre.type_service.service #}
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              {% for offre in presta.utilisateur.offres.all|slice:":2" %}
+              {% if offre.est_active %}
+              <span class="px-2 py-0.5 rounded-full bg-bleu-pale text-bleu text-xs font-semibold">
+                {{ offre.type_service.service.get_nom_display }}
+              </span>
+              {% endif %}
+              {% endfor %}
+            </div>
+            <div class="text-xs text-ardoise-leger">
+              ⏱ {{ presta.annees_experience }} ans exp. · 📍 {{ presta.utilisateur.ville }}
+            </div>
+          </div>
+
+          <div class="px-5 py-3 border-t border-slate-100 flex justify-between items-center">
+            {# Offre.prix / Offre.unite #}
+            {% with offre=presta.utilisateur.offres.first %}
+            {% if offre and offre.est_active %}
+            <div class="text-sm font-bold">
+              <span class="text-bleu">{{ offre.prix|floatformat:"0" }} FCFA</span>
+              <span class="text-ardoise-leger font-normal text-xs"> / {{ offre.unite }}</span>
+            </div>
+            {% else %}
+            <div class="text-xs text-ardoise-leger">—</div>
+            {% endif %}
+            {% endwith %}
+            <a href="{% url 'profil_prestataire' presta.utilisateur.pk %}"
+              class="px-4 py-1.5 rounded-full gradient-brand text-white text-xs font-bold hover:-translate-y-0.5 transition-all">
+              Voir profil
+            </a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-span-2 text-center py-16">
+          <p class="text-2xl mb-3">🔍</p>
+          <p class="text-ardoise-leger font-medium">Aucun prestataire ne correspond à vos critères.</p>
+          <a href="{% url 'recherche' %}" class="mt-4 inline-flex px-5 py-2.5 rounded-full border-2 border-bleu text-bleu font-semibold text-sm hover:bg-bleu hover:text-white transition-all">
+            Réinitialiser les filtres
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+
+      {# Pagination #}
+      {% if page_obj.has_other_pages %}
+      <div class="flex justify-center gap-2 mt-8">
+        {% if page_obj.has_previous %}
+        <a href="?{% for key, value in filtres.items %}{% if key != 'page' and value %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}"
+          class="w-9 h-9 rounded-full bg-white border border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all flex items-center justify-center">←</a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+        <span class="w-9 h-9 rounded-full gradient-brand text-white font-bold text-sm flex items-center justify-center">{{ num }}</span>
+        {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+        <a href="?{% for key, value in filtres.items %}{% if key != 'page' and value %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ num }}"
+          class="w-9 h-9 rounded-full bg-white border border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all flex items-center justify-center">{{ num }}</a>
+        {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <a href="?{% for key, value in filtres.items %}{% if key != 'page' and value %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}"
+          class="w-9 h-9 rounded-full bg-white border border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all flex items-center justify-center">→</a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setNote(val, btn) {
+  document.getElementById('note-min-input').value = val || '';
+  document.querySelectorAll('[onclick^="setNote"]').forEach(b => {
+    b.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+  });
+  btn.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-bleu text-white';
+}
+</script>
+{% endblock %}

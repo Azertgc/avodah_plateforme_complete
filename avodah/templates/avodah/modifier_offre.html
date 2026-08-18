@@ -1,0 +1,108 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Modifier une offre{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-6 py-10">
+  <div class="mb-8">
+    <a href="{% url 'dashboard' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">← Retour au dashboard</a>
+    <h1 class="font-display font-extrabold text-3xl text-ardoise mt-3 mb-2">Modifier l'offre</h1>
+    <p class="text-ardoise-leger">
+      {{ offre.type_service }} — <span class="text-bleu font-semibold">{{ offre.prix }} FCFA / {{ offre.unite }}</span>
+    </p>
+  </div>
+
+  {% if messages %}
+  <div class="mb-5 space-y-2">
+    {% for message in messages %}
+    <div class="p-4 rounded-xl {% if message.tags == 'error' %}bg-red-50 border border-red-200 text-red-700{% else %}bg-emerald-50 border border-emerald-200 text-emerald-700{% endif %} text-sm font-semibold">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if form.errors %}
+  <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200">
+    <p class="text-red-700 font-semibold text-sm mb-2">⚠ Veuillez corriger les erreurs :</p>
+    {% for field in form %}{% for error in field.errors %}
+    <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+    {% endfor %}{% endfor %}
+    {% for error in form.non_field_errors %}
+    <p class="text-red-600 text-xs">{{ error }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{% url 'modifier_offre' offre.pk %}">
+    {% csrf_token %}
+
+    <div class="card bg-white p-7 mb-6">
+      <h2 class="font-display font-bold text-lg text-ardoise mb-5">Informations de l'offre</h2>
+      <div class="space-y-5">
+
+        {# Type de service #}
+        <div>
+          <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+            Type de service *
+          </label>
+          {{ form.type_service }}
+          {% if form.type_service.errors %}
+          <p class="text-red-500 text-xs mt-1">{{ form.type_service.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        {# Prix #}
+        <div>
+          <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+            Prix (FCFA) *
+          </label>
+          {{ form.prix }}
+          {% if form.prix.errors %}
+          <p class="text-red-500 text-xs mt-1">{{ form.prix.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        {# Unité #}
+        <div>
+          <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+            Unité / Période *
+          </label>
+          {{ form.unite }}
+          <p class="text-xs text-ardoise-leger mt-1">Ex : mois, heure, journée, prestation...</p>
+          {% if form.unite.errors %}
+          <p class="text-red-500 text-xs mt-1">{{ form.unite.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        {# Description #}
+        <div>
+          <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+            Description / Conditions
+          </label>
+          {{ form.description }}
+          {% if form.description.errors %}
+          <p class="text-red-500 text-xs mt-1">{{ form.description.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+    {# Statut #}
+    <div class="p-4 rounded-xl {% if offre.est_active %}bg-emerald-50 border border-emerald-200{% else %}bg-slate-100 border border-slate-200{% endif %} mb-6">
+      <p class="text-sm font-semibold {% if offre.est_active %}text-emerald-700{% else %}text-slate-500{% endif %}">
+        {% if offre.est_active %}✓ Offre active — visible par les clients{% else %}⏸ Offre désactivée — non visible{% endif %}
+      </p>
+    </div>
+
+    <div class="flex gap-3">
+      <a href="{% url 'dashboard' %}" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm text-center hover:border-bleu hover:text-bleu transition-all">
+        Annuler
+      </a>
+      <button type="submit" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+        Enregistrer les modifications →
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

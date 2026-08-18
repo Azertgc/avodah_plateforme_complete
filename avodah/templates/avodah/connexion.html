@@ -1,0 +1,87 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Connexion{% endblock %}
+
+{% block extra_style %}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+.slide-in{animation:slideIn .5s ease forwards}
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex" style="background:#F4F6FF">
+
+  {# Panneau gauche #}
+  <div class="hidden lg:flex w-1/2 gradient-brand flex-col justify-between p-12 relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full opacity-20" style="background:radial-gradient(circle,#fff,transparent 70%)"></div>
+    <a href="{% url 'accueil' %}" class="flex items-center gap-3 relative z-10">
+      <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </div>
+      <span class="font-display font-extrabold text-2xl text-white">AVODAH</span>
+    </a>
+    <div class="relative z-10">
+      <h2 class="font-display font-extrabold text-4xl text-white leading-tight mb-5">Bienvenue sur<br>votre espace<br>AVODAH</h2>
+      <p class="text-white/75 text-lg leading-relaxed mb-8">Connectez-vous pour accéder à votre tableau de bord.</p>
+      <div class="bg-white/15 rounded-xl p-5 border border-white/20">
+        <p class="text-white font-semibold text-sm mb-2">🔒 Données protégées</p>
+        <p class="text-white/80 text-xs">Vos coordonnées ne sont partagées qu'après accord mutuel.</p>
+      </div>
+    </div>
+    <div class="relative z-10 flex gap-8">
+      <div><div class="font-display font-extrabold text-2xl text-white">500+</div><div class="text-white/60 text-xs">Prestataires</div></div>
+      <div><div class="font-display font-extrabold text-2xl text-white">1 200+</div><div class="text-white/60 text-xs">Familles</div></div>
+    </div>
+  </div>
+
+  {# Panneau droit — formulaire #}
+  <div class="flex-1 flex items-center justify-center p-8">
+    <div class="w-full max-w-md slide-in">
+      <h1 class="font-display font-extrabold text-3xl text-ardoise mb-1">Connexion</h1>
+      <p class="text-ardoise-leger text-sm mb-8">
+        Pas encore inscrit ? <a href="{% url 'inscription' %}" class="text-bleu font-semibold hover:underline">Créer un compte</a>
+      </p>
+
+      {# Erreur connexion #}
+      {% if erreur %}
+      <div class="mb-5 p-3 rounded-xl bg-red-50 border border-red-200">
+        <p class="text-red-600 text-xs font-semibold">❌ {{ erreur }}</p>
+      </div>
+      {% endif %}
+
+      {# Formulaire POST — USERNAME_FIELD = 'telephone' #}
+      <form method="POST" action="{% url 'connexion' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
+        {% csrf_token %}
+
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Numéro de téléphone</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ardoise-leger">📞</span>
+            <input type="tel" name="username" value="{{ form.username.value|default:'' }}"
+              class="input-field pl-11" placeholder="07 XX XX XX XX" required autofocus>
+          </div>
+          {% if form.username.errors %}<p class="text-red-500 text-xs mt-1">{{ form.username.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Mot de passe</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-ardoise-leger">🔒</span>
+            <input type="password" id="pwd" name="password"
+              class="input-field pl-11 pr-12" placeholder="••••••••" required>
+            <button type="button" onclick="document.getElementById('pwd').type = document.getElementById('pwd').type==='password'?'text':'password'"
+              class="absolute right-4 top-1/2 -translate-y-1/2 text-ardoise-leger">👁️</button>
+          </div>
+          {% if form.password.errors %}<p class="text-red-500 text-xs mt-1">{{ form.password.errors.0 }}</p>{% endif %}
+        </div>
+
+        <button type="submit" class="w-full py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 hover:shadow-xl transition-all">
+          Se connecter →
+        </button>
+      </form>
+
+      <div class="text-center mt-6">
+        <a href="{% url 'accueil' %}" class="text-xs text-ardoise-leger hover:text-bleu transition-colors">← Retour à l'accueil</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

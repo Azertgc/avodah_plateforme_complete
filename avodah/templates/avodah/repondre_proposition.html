@@ -1,0 +1,173 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Répondre à une proposition{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-6 py-10">
+  <div class="mb-8">
+    <a href="{% url 'dashboard' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">
+      ← Retour au tableau de bord
+    </a>
+    <h1 class="font-display font-extrabold text-3xl text-ardoise mt-3 mb-1">Répondre à la proposition</h1>
+    <p class="text-ardoise-leger">{{ demande.service.get_nom_display }}</p>
+  </div>
+
+  {# Résumé de la proposition reçue #}
+  <div class="card bg-white p-6 mb-6 border-amber-200" style="border-color:#FDE68A">
+    <div class="flex items-start justify-between mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-full gradient-brand flex items-center justify-center text-white font-bold flex-shrink-0">
+          {{ proposition.auteur.first_name|first|upper }}{{ proposition.auteur.last_name|first|upper }}
+        </div>
+        <div>
+          <div class="font-bold text-ardoise">
+            {{ proposition.auteur.first_name }} {{ proposition.auteur.last_name }}
+          </div>
+          <div class="text-xs text-ardoise-leger">{{ proposition.date_creation|date:"d/m/Y à H:i" }}</div>
+        </div>
+      </div>
+      {# Expiration 24h #}
+      <span class="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200">
+        ⏱ Expire le {{ proposition.date_expiration|date:"d/m à H:i" }}
+      </span>
+    </div>
+
+    {# Détails Proposition #}
+    <div class="grid sm:grid-cols-3 gap-3 mb-4">
+      <div class="p-3 rounded-xl bg-slate-50">
+        <div class="text-xs text-ardoise-leger">Prix proposé</div>
+        {# Proposition.prix #}
+        <div class="font-bold text-sm text-ardoise">{{ proposition.prix|floatformat:"0" }} FCFA</div>
+      </div>
+      {% if proposition.nb_enfants %}
+      <div class="p-3 rounded-xl bg-slate-50">
+        <div class="text-xs text-ardoise-leger">Enfants</div>
+        <div class="font-bold text-sm text-ardoise">{{ proposition.nb_enfants }}</div>
+      </div>
+      {% endif %}
+      {% if proposition.nb_pieces %}
+      <div class="p-3 rounded-xl bg-slate-50">
+        <div class="text-xs text-ardoise-leger">Pièces</div>
+        <div class="font-bold text-sm text-ardoise">{{ proposition.nb_pieces }}</div>
+      </div>
+      {% endif %}
+      {% if proposition.nb_mois %}
+      <div class="p-3 rounded-xl bg-slate-50">
+        <div class="text-xs text-ardoise-leger">Durée</div>
+        <div class="font-bold text-sm text-ardoise">{{ proposition.nb_mois }} mois</div>
+      </div>
+      {% endif %}
+      {% if proposition.nb_jours %}
+      <div class="p-3 rounded-xl bg-slate-50">
+        <div class="text-xs text-ardoise-leger">Jours</div>
+        <div class="font-bold text-sm text-ardoise">{{ proposition.nb_jours }} jour{{ proposition.nb_jours|pluralize }}</div>
+      </div>
+      {% endif %}
+      {% if proposition.nb_personnes %}
+      <div class="p-3 rounded-xl bg-slate-50">
+        <div class="text-xs text-ardoise-leger">Personnes</div>
+        <div class="font-bold text-sm text-ardoise">{{ proposition.nb_personnes }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Champs fixes — clean() Proposition bloque la modification #}
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-800">
+      🔒 Les quantités sont fixées dès la première proposition et ne peuvent pas être modifiées.
+      Seul le <strong>prix</strong> peut changer.
+    </div>
+  </div>
+
+  {# Erreurs #}
+  {% if form.errors %}
+  <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200">
+    <p class="text-red-700 font-semibold text-sm mb-2">⚠ Erreurs :</p>
+    {% for error in form.non_field_errors %}
+    <p class="text-red-600 text-xs">{{ error }}</p>
+    {% endfor %}
+    {% for field in form %}{% for error in field.errors %}
+    <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+    {% endfor %}{% endfor %}
+  </div>
+  {% endif %}
+
+  {# Formulaire réponse — RepondrePropositionForm #}
+  {# POST vers /proposition/<pk>/repondre/ #}
+  <form method="POST" action="{% url 'repondre_proposition' proposition.pk %}">
+    {% csrf_token %}
+
+    <div class="card bg-white p-7 mb-5">
+      <h2 class="font-display font-bold text-lg text-ardoise mb-5">Votre décision</h2>
+
+      {# Action : accepter / refuser / contre_offre #}
+      <div class="space-y-3 mb-6">
+        <label class="flex items-start gap-3 p-4 rounded-xl border-2 border-emerald-200 bg-emerald-50 cursor-pointer hover:border-emerald-400 transition-all" onclick="showPrix(false)">
+          <input type="radio" name="action" value="accepter" class="w-4 h-4 mt-0.5 flex-shrink-0 text-emerald-600">
+          <div>
+            <div class="font-bold text-emerald-700 text-sm">✓ Accepter la proposition</div>
+            <div class="text-xs text-emerald-600 mt-0.5">
+              Prix convenu : <strong>{{ proposition.prix|floatformat:"0" }} FCFA</strong>.
+              Les coordonnées seront révélées immédiatement.
+            </div>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-4 rounded-xl border-2 border-violet/30 bg-violet-pale cursor-pointer hover:border-violet transition-all" onclick="showPrix(true)">
+          <input type="radio" name="action" value="contre_offre" class="w-4 h-4 mt-0.5 flex-shrink-0 text-violet">
+          <div>
+            <div class="font-bold text-violet text-sm">↔ Faire une contre-offre</div>
+            <div class="text-xs text-ardoise-leger mt-0.5">
+              Proposez un nouveau prix. L'autre partie aura 24h pour répondre.
+            </div>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-3 p-4 rounded-xl border-2 border-red-200 bg-red-50 cursor-pointer hover:border-red-400 transition-all" onclick="showPrix(false)">
+          <input type="radio" name="action" value="refuser" class="w-4 h-4 mt-0.5 flex-shrink-0 text-red-500">
+          <div>
+            <div class="font-bold text-red-600 text-sm">✗ Refuser la proposition</div>
+            <div class="text-xs text-ardoise-leger mt-0.5">La demande sera clôturée.</div>
+          </div>
+        </label>
+      </div>
+
+      {# Champ prix — visible uniquement si contre_offre #}
+      <div id="bloc-prix" class="hidden">
+        <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+          Votre contre-prix (FCFA) *
+        </label>
+        {# RepondrePropositionForm.prix #}
+        <input type="number" name="prix" class="input-field" placeholder="Ex : {{ proposition.prix|floatformat:'0' }}" min="1">
+        <p class="text-xs text-ardoise-leger mt-1">
+          Prix actuel de la proposition : <strong class="text-bleu">{{ proposition.prix|floatformat:"0" }} FCFA</strong>
+        </p>
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <a href="{% url 'dashboard' %}" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm text-center hover:border-bleu hover:text-bleu transition-all">
+        Annuler
+      </a>
+      <button type="submit" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+        Confirmer ma réponse →
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showPrix(show) {
+  const bloc = document.getElementById('bloc-prix');
+  const input = bloc.querySelector('input[name="prix"]');
+  if (show) {
+    bloc.classList.remove('hidden');
+    input.required = true;
+  } else {
+    bloc.classList.add('hidden');
+    input.required = false;
+    input.value = '';
+  }
+}
+</script>
+{% endblock %}

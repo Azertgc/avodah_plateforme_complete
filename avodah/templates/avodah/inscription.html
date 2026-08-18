@@ -1,0 +1,308 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Inscription{% endblock %}
+
+{% block extra_style %}
+.etape-dot{width:2.5rem;height:2.5rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:.9rem;transition:all .3s}
+.etape-dot.actif{background:linear-gradient(135deg,#1A56E8,#7C3AED);color:#fff;box-shadow:0 4px 16px rgba(26,86,232,.35)}
+.etape-dot.fait{background:#D1FAE5;color:#065F46}
+.etape-dot.inactif{background:#F1F5F9;color:#94A3B8}
+.etape-bar{flex:1;height:2px;background:#E2E8F0;margin:0 4px;transition:background .3s}
+.etape-bar.fait{background:linear-gradient(90deg,#1A56E8,#7C3AED)}
+.step{display:none}.step.active{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen" style="background:#F4F6FF">
+  <div class="max-w-2xl mx-auto px-6 py-10">
+    <div class="text-center mb-8">
+      <h1 class="font-display font-extrabold text-3xl text-ardoise mb-2">Créer votre compte</h1>
+      <p class="text-ardoise-leger text-sm">Inscription gratuite · Profil validé par notre équipe</p>
+    </div>
+
+    {# Barre de progression #}
+    <div class="flex items-center mb-8 px-4">
+      <div class="flex flex-col items-center">
+        <div class="etape-dot actif" id="dot-1">1</div>
+        <span class="text-xs text-ardoise-leger mt-1 font-medium">Rôle</span>
+      </div>
+      <div class="etape-bar fait" id="bar-1"></div>
+      <div class="flex flex-col items-center">
+        <div class="etape-dot inactif" id="dot-2">2</div>
+        <span class="text-xs text-ardoise-leger mt-1 font-medium">Infos</span>
+      </div>
+      <div class="etape-bar" id="bar-2"></div>
+      <div class="flex flex-col items-center">
+        <div class="etape-dot inactif" id="dot-3">3</div>
+        <span class="text-xs text-ardoise-leger mt-1 font-medium" id="label-3">Services</span>
+      </div>
+      <div class="etape-bar" id="bar-3"></div>
+      <div class="flex flex-col items-center">
+        <div class="etape-dot inactif" id="dot-4">4</div>
+        <span class="text-xs text-ardoise-leger mt-1 font-medium">Sécurité</span>
+      </div>
+    </div>
+
+    {# Erreurs Django #}
+    {% if form.errors %}
+    <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200">
+      <p class="text-red-700 font-semibold text-sm mb-2">⚠ Veuillez corriger les erreurs :</p>
+      {% for field in form %}{% for error in field.errors %}
+      <p class="text-red-600 text-xs">{{ field.label }} : {{ error }}</p>
+      {% endfor %}{% endfor %}
+      {% for error in form.non_field_errors %}
+      <p class="text-red-600 text-xs">{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <form id="form-inscription" method="POST" action="{% url 'inscription' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="role"       id="role-cache">
+      <input type="hidden" name="first_name" id="prenom-cache">
+      <input type="hidden" name="last_name"  id="nom-cache">
+      <input type="hidden" name="telephone"  id="tel-cache">
+      <input type="hidden" name="ville"      id="ville-cache">
+      <input type="hidden" name="quartier"   id="quartier-cache">
+      <input type="hidden" name="password"   id="pwd-cache">
+      <input type="hidden" name="password2"  id="pwd2-cache">
+
+    <div class="bg-white rounded-xl3 shadow-lg border border-bleu/5 overflow-hidden">
+
+      {# ÉTAPE 1 : Rôle #}
+      <div class="step active" id="step-1">
+        <div class="p-8">
+          <h2 class="font-display font-bold text-xl text-ardoise mb-2">Quel est votre rôle ?</h2>
+          <p class="text-ardoise-leger text-sm mb-6">Choisissez comment vous souhaitez utiliser AVODAH</p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div onclick="selectRole('client',this)" id="role-client"
+              class="p-6 rounded-xl2 border-2 border-bleu bg-bleu-pale cursor-pointer transition-all">
+              <div class="text-4xl mb-4">👨‍👩‍👧</div>
+              <h3 class="font-display font-bold text-lg text-bleu mb-2">Je suis un client</h3>
+              <p class="text-sm text-ardoise-leger">Je cherche une aide domestique pour ma famille.</p>
+            </div>
+            <div onclick="selectRole('prestataire',this)" id="role-presta"
+              class="p-6 rounded-xl2 border-2 border-slate-200 bg-white cursor-pointer transition-all hover:border-violet hover:bg-violet-pale">
+              <div class="text-4xl mb-4">🧹</div>
+              <h3 class="font-display font-bold text-lg text-ardoise mb-2">Je suis prestataire</h3>
+              <p class="text-sm text-ardoise-leger">Je propose mes services avec mes tarifs.</p>
+            </div>
+          </div>
+        </div>
+        <div class="px-8 pb-8">
+          <button type="button" onclick="goTo(2)" class="w-full py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">Continuer →</button>
+        </div>
+      </div>
+
+      {# ÉTAPE 2 : Infos personnelles #}
+      <div class="step" id="step-2">
+        <div class="p-8">
+          <h2 class="font-display font-bold text-xl text-ardoise mb-2">Informations personnelles</h2>
+          <p class="text-ardoise-leger text-sm mb-6">🔒 Données privées — partagées uniquement après accord</p>
+          <div class="space-y-4">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Prénom *</label>
+                <input type="text" id="inp-prenom" class="input-field" placeholder="Ex : Aya">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Nom *</label>
+                <input type="text" id="inp-nom" class="input-field" placeholder="Ex : Kouassi">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">
+                Téléphone * <span class="text-bleu font-normal normal-case">(identifiant de connexion)</span>
+              </label>
+              <input type="tel" id="inp-tel" class="input-field" placeholder="07 XX XX XX XX">
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Ville *</label>
+                <select id="inp-ville" class="input-field">
+                  <option value="">Choisir...</option>
+                  <option>Abidjan</option>
+                  <option>Bouaké</option>
+                  <option>Yamoussoukro</option>
+                  <option>Daloa</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Quartier</label>
+                <input type="text" id="inp-quartier" class="input-field" placeholder="Ex : Cocody">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="px-8 pb-8 flex gap-3">
+          <button type="button" onclick="goTo(1)" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all">← Retour</button>
+          <button type="button" onclick="validerEtape2()" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">Continuer →</button>
+        </div>
+      </div>
+
+      {# ÉTAPE 3 CLIENT #}
+      <div class="step" id="step-3-client">
+        <div class="p-8">
+          <h2 class="font-display font-bold text-xl text-ardoise mb-2">Vos besoins</h2>
+          <p class="text-ardoise-leger text-sm mb-6">Services qui vous intéressent (optionnel)</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-bleu transition-all">
+              <input type="checkbox" class="w-4 h-4"><span class="text-sm font-medium">🏠 Nettoyage Maison</span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-bleu transition-all">
+              <input type="checkbox" class="w-4 h-4"><span class="text-sm font-medium">🏢 Nettoyage Bureau</span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-bleu transition-all">
+              <input type="checkbox" class="w-4 h-4"><span class="text-sm font-medium">👕 Lessive</span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-bleu transition-all">
+              <input type="checkbox" class="w-4 h-4"><span class="text-sm font-medium">🍽️ Vaisselle</span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-bleu transition-all">
+              <input type="checkbox" class="w-4 h-4"><span class="text-sm font-medium">👶 Garde Nounou</span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-bleu transition-all">
+              <input type="checkbox" class="w-4 h-4"><span class="text-sm font-medium">🧒 Baby-Sitter</span>
+            </label>
+          </div>
+        </div>
+        <div class="px-8 pb-8 flex gap-3">
+          <button type="button" onclick="goTo(2)" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all">← Retour</button>
+          <button type="button" onclick="goTo(4)" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">Continuer →</button>
+        </div>
+      </div>
+
+      {# ÉTAPE 3 PRESTATAIRE #}
+      <div class="step" id="step-3-presta">
+        <div class="p-8">
+          <h2 class="font-display font-bold text-xl text-ardoise mb-2">Votre profil professionnel</h2>
+          <p class="text-ardoise-leger text-sm mb-6">Ces infos seront visibles sur votre profil public</p>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Description</label>
+              <textarea name="description" class="input-field" rows="3" placeholder="Décrivez votre expérience..."></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Langues parlées</label>
+              <input type="text" name="langues" class="input-field" placeholder="Ex : Français, Dioula, Baoulé">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Années d'expérience</label>
+              <select name="annees_experience" class="input-field">
+                <option value="0">Moins d'1 an</option>
+                <option value="1">1 – 2 ans</option>
+                <option value="3">3 – 5 ans</option>
+                <option value="5">5 – 10 ans</option>
+                <option value="10">Plus de 10 ans</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="px-8 pb-8 flex gap-3">
+          <button type="button" onclick="goTo(2)" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all">← Retour</button>
+          <button type="button" onclick="goTo(4)" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">Continuer →</button>
+        </div>
+      </div>
+
+      {# ÉTAPE 4 : Mot de passe #}
+      <div class="step" id="step-4">
+        <div class="p-8">
+          <h2 class="font-display font-bold text-xl text-ardoise mb-2">Sécurité du compte</h2>
+          <p class="text-ardoise-leger text-sm mb-6">Minimum 6 caractères</p>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Mot de passe *</label>
+              <input type="password" id="pwd-reg" class="input-field" placeholder="Minimum 6 caractères">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Confirmer *</label>
+              <input type="password" id="pwd-confirm" class="input-field" placeholder="Répéter le mot de passe">
+            </div>
+            <div class="p-4 rounded-xl bg-bleu-pale border border-bleu/20">
+              <p class="text-xs font-bold text-bleu uppercase tracking-wider mb-3">Récapitulatif</p>
+              <div class="space-y-1.5 text-sm">
+                <div class="flex justify-between"><span class="text-ardoise-leger">Rôle</span><span class="font-semibold" id="recap-role">—</span></div>
+                <div class="flex justify-between"><span class="text-ardoise-leger">Nom</span><span class="font-semibold" id="recap-nom">—</span></div>
+                <div class="flex justify-between"><span class="text-ardoise-leger">Téléphone</span><span class="font-semibold" id="recap-tel">—</span></div>
+                <div class="flex justify-between"><span class="text-ardoise-leger">Ville</span><span class="font-semibold" id="recap-ville">—</span></div>
+              </div>
+            </div>
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="cgv" class="w-4 h-4 mt-0.5 flex-shrink-0">
+              <span class="text-xs text-ardoise-leger leading-relaxed">J'accepte les <a href="#" class="text-bleu font-semibold hover:underline">Conditions d'utilisation</a> d'AVODAH.</span>
+            </label>
+          </div>
+        </div>
+        <div class="px-8 pb-8 flex gap-3">
+          <button type="button" onclick="goTo(3)" class="flex-1 py-4 rounded-full border-2 border-slate-200 text-ardoise-leger font-bold text-sm hover:border-bleu hover:text-bleu transition-all">← Retour</button>
+          <button type="button" onclick="soumettre()" id="btn-soumettre" class="flex-1 py-4 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">Créer mon compte 🎉</button>
+        </div>
+      </div>
+
+    </div>
+    </form>
+    <div class="text-center mt-5">
+      <a href="{% url 'accueil' %}" class="text-xs text-ardoise-leger hover:text-bleu transition-colors">← Retour à l'accueil</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let roleChoisi = 'client';
+function selectRole(role,el){
+  roleChoisi=role;
+  document.getElementById('role-client').className='p-6 rounded-xl2 border-2 cursor-pointer transition-all '+(role==='client'?'border-bleu bg-bleu-pale':'border-slate-200 bg-white hover:border-bleu');
+  document.getElementById('role-presta').className='p-6 rounded-xl2 border-2 cursor-pointer transition-all '+(role==='prestataire'?'border-violet bg-violet-pale':'border-slate-200 bg-white hover:border-violet hover:bg-violet-pale');
+  document.getElementById('label-3').textContent=role==='prestataire'?'Profil pro':'Services';
+}
+function goTo(step){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  if(step===3){document.getElementById(roleChoisi==='prestataire'?'step-3-presta':'step-3-client').classList.add('active');}
+  else{document.getElementById('step-'+step).classList.add('active');}
+  for(let i=1;i<=4;i++){
+    const dot=document.getElementById('dot-'+i);
+    if(i<step){dot.className='etape-dot fait';dot.innerHTML='✓';}
+    else if(i===step){dot.className='etape-dot actif';dot.textContent=i;}
+    else{dot.className='etape-dot inactif';dot.textContent=i;}
+  }
+  for(let i=1;i<=3;i++){document.getElementById('bar-'+i).className='etape-bar '+(i<step?'fait':'');}
+  if(step===4)majRecap();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function validerEtape2(){
+  const p=document.getElementById('inp-prenom').value.trim();
+  const n=document.getElementById('inp-nom').value.trim();
+  const t=document.getElementById('inp-tel').value.trim();
+  const v=document.getElementById('inp-ville').value;
+  if(!p||!n||!t||!v){alert('Veuillez remplir tous les champs obligatoires.');return;}
+  if(t.length<8){alert('Numéro de téléphone invalide.');return;}
+  goTo(3);
+}
+function majRecap(){
+  document.getElementById('recap-role').textContent=roleChoisi==='client'?'Client':'Prestataire';
+  document.getElementById('recap-nom').textContent=document.getElementById('inp-prenom').value+' '+document.getElementById('inp-nom').value;
+  document.getElementById('recap-tel').textContent=document.getElementById('inp-tel').value;
+  document.getElementById('recap-ville').textContent=document.getElementById('inp-ville').value;
+}
+function soumettre(){
+  const pwd=document.getElementById('pwd-reg').value;
+  const pwd2=document.getElementById('pwd-confirm').value;
+  if(pwd.length<6){alert('Le mot de passe doit contenir au moins 6 caractères.');return;}
+  if(pwd!==pwd2){alert('Les mots de passe ne correspondent pas.');return;}
+  if(!document.getElementById('cgv').checked){alert("Veuillez accepter les conditions.");return;}
+  document.getElementById('role-cache').value=roleChoisi;
+  document.getElementById('prenom-cache').value=document.getElementById('inp-prenom').value;
+  document.getElementById('nom-cache').value=document.getElementById('inp-nom').value;
+  document.getElementById('tel-cache').value=document.getElementById('inp-tel').value;
+  document.getElementById('ville-cache').value=document.getElementById('inp-ville').value;
+  document.getElementById('quartier-cache').value=document.getElementById('inp-quartier')?document.getElementById('inp-quartier').value:'';
+  document.getElementById('pwd-cache').value=pwd;
+  document.getElementById('pwd2-cache').value=pwd2;
+  const btn=document.getElementById('btn-soumettre');
+  btn.textContent='Création en cours...';btn.disabled=true;
+  document.getElementById('form-inscription').submit();
+}
+</script>
+{% endblock %}

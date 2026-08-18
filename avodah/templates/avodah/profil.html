@@ -1,0 +1,297 @@
+{% extends "avodah/base.html" %}
+{% block title %}AVODAH — Profil de {{ profil.utilisateur.first_name }} {{ profil.utilisateur.last_name }}{% endblock %}
+
+{% block extra_style %}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-6 py-10">
+  <div class="mb-6">
+    <a href="{% url 'recherche' %}" class="text-sm text-ardoise-leger hover:text-bleu font-medium transition-colors">
+      ← Retour aux résultats
+    </a>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-8">
+
+    {# ══ COLONNE GAUCHE ══ #}
+    <div class="lg:col-span-2 space-y-6">
+
+      {# En-tête profil #}
+      <div class="card p-8">
+        <div class="flex items-start gap-6 flex-wrap">
+
+          {# ProfilPrestataire.photo ou initiales() #}
+          {% if profil.photo %}
+          <img src="{{ profil.photo.url }}" alt="{{ profil.utilisateur.first_name }}"
+            class="w-24 h-24 rounded-2xl object-cover flex-shrink-0">
+          {% else %}
+          <div class="w-24 h-24 rounded-2xl gradient-brand flex items-center justify-center text-white font-display font-extrabold text-3xl flex-shrink-0">
+            {{ profil.utilisateur.first_name|first|upper }}{{ profil.utilisateur.last_name|first|upper }}
+          </div>
+          {% endif %}
+
+          <div class="flex-1">
+            <div class="flex items-start justify-between flex-wrap gap-3 mb-3">
+              <div>
+                {# Utilisateur.nom_complet() #}
+                <h1 class="font-display font-extrabold text-2xl text-ardoise">
+                  {{ profil.utilisateur.first_name }} {{ profil.utilisateur.last_name }}
+                </h1>
+                {# Utilisateur.ville — coordonnées précises cachées avant accord #}
+                <p class="text-ardoise-leger font-medium mb-2">{{ profil.utilisateur.ville }}</p>
+                <div class="flex items-center gap-2 flex-wrap">
+                  {# ProfilPrestataire.disponible #}
+                  {% if profil.disponible %}
+                  <span class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Disponible
+                  </span>
+                  {% else %}
+                  <span class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>En poste
+                  </span>
+                  {% endif %}
+                  {# ProfilPrestataire.est_actif — validé par admin #}
+                  {% if profil.est_actif %}
+                  <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-bold">Profil vérifié ✓</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              {# Bouton favori — toggle_favori #}
+              {% if user.is_authenticated %}
+              {% if user.est_client %}
+              <form action="{% url 'toggle_favori' profil.utilisateur.pk %}" method="POST" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit"
+                  class="p-2.5 rounded-xl border-2 transition-all {% if est_favori %}border-red-300 bg-red-50 text-red-500{% else %}border-slate-200 hover:border-red-300 hover:bg-red-50{% endif %}"
+                  title="{% if est_favori %}Retirer des favoris{% else %}Ajouter aux favoris{% endif %}">
+                  {% if est_favori %}❤️{% else %}🤍{% endif %}
+                </button>
+              </form>
+              {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        {# Stats — ProfilPrestataire #}
+        <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-slate-100">
+          <div class="text-center">
+            {# ProfilPrestataire.annees_experience #}
+            <div class="font-display font-extrabold text-xl text-bleu">{{ profil.annees_experience }} ans</div>
+            <div class="text-xs text-ardoise-leger">d'expérience</div>
+          </div>
+          <div class="text-center border-x border-slate-100">
+            {# ProfilPrestataire.nb_avis (calculé par signal) #}
+            <div class="font-display font-extrabold text-xl text-bleu">{{ profil.nb_avis }}</div>
+            <div class="text-xs text-ardoise-leger">avis clients</div>
+          </div>
+          <div class="text-center">
+            {# ProfilPrestataire.note_moyenne (calculé par signal) #}
+            <div class="font-display font-extrabold text-xl text-bleu">{{ profil.note_moyenne }}★</div>
+            <div class="text-xs text-ardoise-leger">note moyenne</div>
+          </div>
+        </div>
+      </div>
+
+      {# Informations #}
+      <div class="card p-6">
+        <h2 class="font-display font-bold text-lg text-ardoise mb-4">Informations</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
+            <span class="text-xl">📍</span>
+            <div>
+              <div class="text-xs text-ardoise-leger">Ville</div>
+              {# Utilisateur.ville visible publiquement #}
+              <div class="font-semibold text-sm text-ardoise">{{ profil.utilisateur.ville }}</div>
+            </div>
+          </div>
+          {% if profil.langues %}
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
+            <span class="text-xl">🗣️</span>
+            <div>
+              <div class="text-xs text-ardoise-leger">Langues</div>
+              {# ProfilPrestataire.langues #}
+              <div class="font-semibold text-sm text-ardoise">{{ profil.langues }}</div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% if profil.description %}
+        <div class="mt-4 p-4 rounded-xl bg-slate-50">
+          {# ProfilPrestataire.description #}
+          <p class="text-sm text-ardoise-leger leading-relaxed">{{ profil.description }}</p>
+        </div>
+        {% endif %}
+      </div>
+
+      {# Offres — Offre.type_service, Offre.prix, Offre.unite #}
+      {% if offres %}
+      <div class="card p-6">
+        <h2 class="font-display font-bold text-lg text-ardoise mb-4">Offres proposées</h2>
+        {% for offre in offres %}
+        <div class="border border-slate-200 rounded-xl p-5 {% if not forloop.last %}mb-4{% endif %}">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              {# TypeService.nom + Service.get_nom_display #}
+              <div class="font-bold text-ardoise">{{ offre.type_service }}</div>
+              {# Offre.prix + Offre.unite #}
+              <div class="text-bleu font-bold text-lg mt-1">
+                {{ offre.prix|floatformat:"0" }} FCFA
+                <span class="text-sm font-normal text-ardoise-leger">/ {{ offre.unite }}</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-bold">{{ offre.unite }}</span>
+          </div>
+          {# Offre.description #}
+          {% if offre.description %}
+          <p class="text-xs text-ardoise-leger">{{ offre.description }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {# Avis — Avis.approuve = True uniquement #}
+      {% if avis %}
+      <div class="card p-6">
+        <h2 class="font-display font-bold text-lg text-ardoise mb-4">
+          Avis clients ({{ profil.nb_avis }})
+        </h2>
+        <div class="space-y-4">
+          {% for av in avis %}
+          <div class="p-4 rounded-xl bg-slate-50">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-xs">
+                  {{ av.client.first_name|first|upper }}{{ av.client.last_name|first|upper }}
+                </div>
+                <div>
+                  {# Avis.client.nom_complet() #}
+                  <div class="font-semibold text-sm text-ardoise">
+                    {{ av.client.first_name }} {{ av.client.last_name }}
+                  </div>
+                </div>
+              </div>
+              {# Avis.note #}
+              <div class="flex text-yellow-400">
+                {% for i in "12345" %}
+                {% if forloop.counter <= av.note %}★{% else %}<span class="text-slate-300">★</span>{% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            {# Avis.commentaire #}
+            {% if av.commentaire %}
+            <p class="text-sm text-ardoise-leger italic leading-relaxed">"{{ av.commentaire }}"</p>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    {# ══ COLONNE DROITE — Formulaire proposition ══ #}
+    <div class="space-y-5">
+      <div class="card p-6 sticky top-24">
+        <h3 class="font-display font-bold text-ardoise mb-4">Faire une proposition</h3>
+
+        {% if not user.is_authenticated %}
+        {# Non connecté → rediriger vers connexion #}
+        <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <p class="text-xs text-amber-800 font-semibold">🔐 Connectez-vous pour envoyer une proposition</p>
+          <a href="{% url 'connexion' %}?next={{ request.path }}" class="text-xs text-bleu font-bold hover:underline">→ Se connecter</a>
+        </div>
+        <a href="{% url 'inscription' %}" class="w-full flex justify-center py-3 rounded-full border-2 border-bleu text-bleu font-bold text-sm hover:bg-bleu hover:text-white transition-all">
+          Créer un compte
+        </a>
+
+        {% elif not user.est_client %}
+        {# Prestataire — ne peut pas envoyer de demande #}
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+          <p class="text-xs text-ardoise-leger">Seuls les clients peuvent envoyer des propositions.</p>
+          <a href="{% url 'dashboard' %}" class="text-xs text-bleu font-bold hover:underline mt-2 block">← Mon dashboard</a>
+        </div>
+
+        {% else %}
+        {# Client connecté — une carte par offre #}
+        {% for offre in offres %}
+        <div class="{% if not forloop.last %}mb-5 pb-5 border-b border-slate-100{% endif %}">
+          <div class="mb-3">
+            <div class="font-bold text-sm text-ardoise">{{ offre.type_service }}</div>
+            <div class="text-bleu font-bold text-sm">{{ offre.prix|floatformat:"0" }} FCFA / {{ offre.unite }}</div>
+          </div>
+
+          {# Formulaire Demande + Proposition #}
+          {# POST vers /demande/creer/<offre_pk>/ #}
+          <form action="{% url 'creer_demande' offre.pk %}" method="POST">
+            {% csrf_token %}
+
+            {# Proposition.prix #}
+            <div class="mb-3">
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-1.5">
+                Votre prix proposé (FCFA) *
+              </label>
+              <input type="number" name="prix" class="input-field"
+                placeholder="Ex : {{ offre.prix|floatformat:'0' }}" min="1" required>
+              <p class="text-xs text-ardoise-leger mt-1">
+                Prix de l'offre : <strong class="text-bleu">{{ offre.prix|floatformat:"0" }} FCFA / {{ offre.unite }}</strong>
+              </p>
+            </div>
+
+            {# Dates — Proposition.date_debut / date_fin #}
+            <div class="grid grid-cols-2 gap-2 mb-3">
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-1.5">Début</label>
+                <input type="date" name="date_debut" class="input-field">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-1.5">Fin</label>
+                <input type="date" name="date_fin" class="input-field">
+              </div>
+            </div>
+
+            {# Demande.description #}
+            <div class="mb-3">
+              <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-1.5">
+                Description *
+              </label>
+              <textarea name="description" class="input-field" rows="2"
+                placeholder="Précisez vos besoins, horaires..."></textarea>
+            </div>
+
+            {# Alerte 24h — Proposition.date_expiration #}
+            <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <p class="text-xs text-amber-800">
+                ⏱️ Le prestataire dispose de <strong>24h</strong> pour répondre.
+                Les coordonnées ne sont partagées qu'après accord.
+              </p>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+              Envoyer la proposition →
+            </button>
+          </form>
+        </div>
+        {% empty %}
+        <div class="text-center py-6">
+          <p class="text-sm text-ardoise-leger">Ce prestataire n'a pas encore d'offres actives.</p>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+      </div>
+
+      {# Signalement #}
+      <div class="text-center">
+        <button class="text-xs text-ardoise-leger hover:text-red-500 transition-colors">⚑ Signaler ce profil</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

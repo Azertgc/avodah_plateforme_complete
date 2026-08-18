@@ -1,0 +1,23 @@
+#environement virtuel
+.venv/
+
+#base de donnee
+.sqlite3
+
+#variable d'environnement
+.env
+.env.*
+
+#Python
+__pycache__
+*.py[cod]
+
+#Django
+.log
+
+#IDE
+.vscode/
+
+#systeme
+.DS_Store
+Thumbs.db

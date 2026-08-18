@@ -1,0 +1,631 @@
+{% extends "avodah/base.html" %} Désactiver
+{% block title %}AVODAH — Tableau de bord{% endblock %}
+
+{% block extra_style %}
+.nav-item{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-radius:.875rem;font-size:.875rem;font-weight:600;color:#64748B;transition:all .2s;text-decoration:none}
+.nav-item:hover{background:#EFF4FF;color:#1A56E8}
+.nav-item.actif{background:linear-gradient(135deg,#1A56E8,#7C3AED);color:#fff}
+.section{display:none}.section.active{display:block}
+.badge-attente{background:#FFF3CD;color:#856404;padding:.2rem .6rem;border-radius:50px;font-size:.7rem;font-weight:700}
+.badge-cours{background:#DBEAFE;color:#1D4ED8;padding:.2rem .6rem;border-radius:50px;font-size:.7rem;font-weight:700}
+.badge-acceptee{background:#D1FAE5;color:#065F46;padding:.2rem .6rem;border-radius:50px;font-size:.7rem;font-weight:700}
+.badge-refusee{background:#FEE2E2;color:#991B1B;padding:.2rem .6rem;border-radius:50px;font-size:.7rem;font-weight:700}
+.badge-expiree{background:#F3F4F6;color:#6B7280;padding:.2rem .6rem;border-radius:50px;font-size:.7rem;font-weight:700}
+.badge-contre{background:#F5F3FF;color:#6D28D9;padding:.2rem .6rem;border-radius:50px;font-size:.7rem;font-weight:700}
+{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen" style="background:#F4F6FF">
+
+  {# ══ SIDEBAR ══ #}
+  <aside class="hidden lg:flex flex-col w-64 bg-white border-r border-slate-100 fixed h-full z-40" style="top:65px">
+    {# Utilisateur connecté #}
+    <div class="p-5 border-b border-slate-100">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+          {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+        </div>
+        <div class="min-w-0">
+          {# Utilisateur.nom_complet() #}
+          <div class="font-bold text-sm text-ardoise truncate">{{ user.first_name }} {{ user.last_name }}</div>
+          {# Utilisateur.role #}
+          <div class="text-xs text-ardoise-leger">{{ user.get_role_display }} · {{ user.ville }}</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+      <a href="#" onclick="showSection('accueil',this);return false" class="nav-item actif" id="nav-accueil">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Tableau de bord
+      </a>
+
+      {# Demandes — Demande.objects.filter(client=user) ou prestataire #}
+      <a href="#" onclick="showSection('demandes',this);return false" class="nav-item" id="nav-demandes">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Mes demandes
+        {% if nb_en_attente %}
+        <span class="ml-auto w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">{{ nb_en_attente }}</span>
+        {% endif %}
+      </a>
+
+      {% if role == 'prestataire' %}
+      {# Demandes clients publiques #}
+      <a href="{% url 'accueil' %}" class="nav-item">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Demandes clients
+      </a>
+      {# Propositions envoyées #}
+      <a href="#" onclick="showSection('propositions',this);return false" class="nav-item" id="nav-propositions">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+        Propositions envoyées
+        {% if propositions_recues %}
+        <span class="ml-auto w-5 h-5 rounded-full bg-bleu text-white text-xs font-bold flex items-center justify-center">{{ propositions_recues|length }}</span>
+        {% endif %}
+      </a>
+      {% endif %}
+
+      <a href="{% url 'recherche' %}" class="nav-item">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Rechercher
+      </a>
+
+      {% if role == 'client' %}
+      {# Publier une demande #}
+      <a href="{% url 'publier_demande' %}" class="nav-item">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 5v14m7-7H5"/></svg>
+        Publier une demande
+      </a>
+      {# Favoris — Favori.objects.filter(client=user) #}
+      <a href="#" onclick="showSection('favoris',this);return false" class="nav-item" id="nav-favoris">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        Favoris
+        {% if nb_favoris %}<span class="ml-auto text-xs text-ardoise-leger">{{ nb_favoris }}</span>{% endif %}
+      </a>
+      {% endif %}
+
+      <a href="#" onclick="showSection('profil',this);return false" class="nav-item" id="nav-profil">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Mon profil
+      </a>
+    </nav>
+
+    <div class="p-4 border-t border-slate-100">
+      <form action="{% url 'deconnexion' %}" method="POST">
+        {% csrf_token %}
+        <button type="submit" class="nav-item w-full text-red-400 hover:bg-red-50 hover:text-red-500">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          Se déconnecter
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  {# ══ CONTENU PRINCIPAL ══ #}
+  <main class="flex-1 lg:ml-64 p-6 overflow-y-auto">
+
+    <div class="flex items-center justify-between mb-7 flex-wrap gap-4">
+      <div>
+        <h1 class="font-display font-extrabold text-2xl text-ardoise" id="page-title">Tableau de bord</h1>
+        <p class="text-ardoise-leger text-sm" id="page-subtitle">Bonjour {{ user.first_name }} 👋</p>
+      </div>
+      <div class="flex gap-3 flex-wrap">
+        {% if role == 'client' %}
+        <a href="{% url 'publier_demande' %}" class="flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-bleu text-bleu font-bold text-sm hover:bg-bleu hover:text-white transition-all">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14m7-7H5"/></svg>
+          Publier une demande
+        </a>
+        {% endif %}
+        {% if role == 'prestataire' %}
+        <a href="{% url 'creer_offre' %}" class="flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-bleu text-bleu font-bold text-sm hover:bg-bleu hover:text-white transition-all">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14m7-7H5"/></svg>
+          Nouvelle offre
+        </a>
+        {% endif %}
+        <a href="{% url 'recherche' %}" class="flex items-center gap-2 px-5 py-2.5 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Chercher
+        </a>
+      </div>
+    </div>
+
+    {# ══ SECTION ACCUEIL ══ #}
+    <div id="section-accueil" class="section active">
+      {# KPIs selon le rôle #}
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+        {% if role == 'client' %}
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-bleu-pale flex items-center justify-center text-lg mb-3">📋</div>
+          {# Demande.objects.filter(client=user).count() #}
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ demandes_recentes|length }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">Demandes</div>
+        </div>
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-violet-pale flex items-center justify-center text-lg mb-3">⏳</div>
+          {# Proposition.statut = en_attente #}
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ nb_en_attente }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">En attente</div>
+        </div>
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-lg mb-3">✅</div>
+          {# Demande.statut = acceptee #}
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ nb_accords }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">Accords</div>
+        </div>
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-yellow-50 flex items-center justify-center text-lg mb-3">❤️</div>
+          {# Favori.objects.filter(client=user).count() #}
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ nb_favoris }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">Favoris</div>
+        </div>
+        {% else %}
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-bleu-pale flex items-center justify-center text-lg mb-3">📢</div>
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ mes_offres|length }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">Mes offres</div>
+        </div>
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-violet-pale flex items-center justify-center text-lg mb-3">📩</div>
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ propositions_recues|length }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">Propositions</div>
+        </div>
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-lg mb-3">✅</div>
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ nb_accords }}</div>
+          <div class="text-xs text-ardoise-leger mt-1">Accords</div>
+        </div>
+        <div class="card bg-white p-5">
+          <div class="w-10 h-10 rounded-xl bg-bleu-pale flex items-center justify-center text-lg mb-3">⭐</div>
+          {% if profil %}
+          <div class="font-display font-extrabold text-2xl text-ardoise">{{ profil.note_moyenne }}</div>
+          {% else %}<div class="font-display font-extrabold text-2xl text-ardoise">—</div>{% endif %}
+          <div class="text-xs text-ardoise-leger mt-1">Note moyenne</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if role == 'client' %}
+      {# Demandes récentes client #}
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 card bg-white p-6">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display font-bold text-ardoise">Demandes récentes</h3>
+            <button onclick="showSection('demandes',null)" class="text-xs text-bleu font-semibold hover:underline">Tout voir →</button>
+          </div>
+          <div class="space-y-3">
+            {% for demande in demandes_recentes %}
+            <div class="flex items-center gap-4 p-4 rounded-xl bg-slate-50 hover:bg-bleu-pale/40 transition-all cursor-pointer" onclick="showSection('demandes',null)">
+              <div class="w-10 h-10 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                {% if demande.prestataire %}{{ demande.prestataire.first_name|first|upper }}{{ demande.prestataire.last_name|first|upper }}{% else %}?{% endif %}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-sm text-ardoise">
+                  {% if demande.prestataire %}{{ demande.prestataire.first_name }} {{ demande.prestataire.last_name }}{% else %}—{% endif %}
+                  — {{ demande.service.get_nom_display }}
+                </div>
+                <div class="text-xs text-ardoise-leger">{{ demande.date|date:"d/m/Y" }}</div>
+              </div>
+              {# Demande.statut badges #}
+              {% if demande.statut == 'en_attente' %}<span class="badge-attente flex-shrink-0">⏳ En attente</span>
+              {% elif demande.statut == 'en_cours'  %}<span class="badge-cours flex-shrink-0">En cours</span>
+              {% elif demande.statut == 'acceptee'  %}<span class="badge-acceptee flex-shrink-0">Accord ✓</span>
+              {% elif demande.statut == 'refusee'   %}<span class="badge-refusee flex-shrink-0">Refusée</span>
+              {% elif demande.statut == 'annulee'   %}<span class="badge-expiree flex-shrink-0">Annulée</span>
+              {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-center text-ardoise-leger text-sm py-8">Aucune demande pour le moment. <a href="{% url 'recherche' %}" class="text-bleu font-semibold hover:underline">Chercher un prestataire →</a></p>
+            {% endfor %}
+          </div>
+        </div>
+        {# Suggestions #}
+        <div class="card bg-white p-5">
+          <h3 class="font-display font-bold text-ardoise mb-4">Profils suggérés</h3>
+          <div class="space-y-4">
+            {% for presta in suggestions %}
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full gradient-brand flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                {{ presta.utilisateur.first_name|first|upper }}{{ presta.utilisateur.last_name|first|upper }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-sm text-ardoise truncate">{{ presta.utilisateur.first_name }} {{ presta.utilisateur.last_name }}</div>
+                <div class="text-xs text-ardoise-leger">{{ presta.utilisateur.ville }}</div>
+                <div class="text-yellow-400 text-xs">★★★★★ {{ presta.note_moyenne }}</div>
+              </div>
+              <a href="{% url 'profil_prestataire' presta.utilisateur.pk %}" class="text-xs text-bleu font-bold hover:underline flex-shrink-0">Voir</a>
+            </div>
+            {% endfor %}
+          </div>
+          <a href="{% url 'recherche' %}" class="mt-5 w-full flex justify-center py-2.5 rounded-full border-2 border-bleu text-bleu font-bold text-xs hover:bg-bleu hover:text-white transition-all">Voir tous</a>
+        </div>
+      </div>
+
+      {% else %}
+      {# Prestataire — offres actives #}
+      <div class="card bg-white p-6 mb-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-display font-bold text-ardoise">Mes offres actives</h3>
+          <a href="{% url 'creer_offre' %}" class="px-4 py-2 rounded-full gradient-brand text-white text-xs font-bold hover:-translate-y-0.5 transition-all">+ Nouvelle offre</a>
+        </div>
+        {% if mes_offres %}
+        <div class="space-y-3">
+          {% for offre in mes_offres %}
+          <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50">
+            <div>
+              <div class="font-semibold text-sm text-ardoise">{{ offre.type_service }}</div>
+              <div class="text-xs text-bleu font-bold">{{ offre.fourchette }}</div>
+            </div>
+            <div class="flex gap-2">
+              <a href="{% url 'modifier_offre' offre.pk %}" class="px-3 py-1.5 rounded-full border-2 border-bleu text-bleu text-xs font-bold hover:bg-bleu hover:text-white transition-all">Modifier</a>
+              <form action="{% url 'supprimer_offre' offre.pk %}" method="POST" class="inline">
+                {% csrf_token %}
+                {% if offre.est_active %}
+                <button type="submit"
+                  onclick="return confirm('Désactiver cette offre ?')"
+                  class="px-3 py-1.5 rounded-full bg-red-50 text-red-500 text-xs font-bold hover:bg-red-100 transition-all border border-red-200">
+                  Désactiver
+                </button>
+                {% else %}
+                <button type="submit"
+                  onclick="return confirm('Réactiver cette offre ?')"
+                  class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold hover:bg-emerald-100 transition-all border border-emerald-200">
+                  ✓ Activer
+                </button>
+                {% endif %}
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-center text-ardoise-leger text-sm py-6">Aucune offre publiée. <a href="{% url 'creer_offre' %}" class="text-bleu font-semibold">Créer votre première offre →</a></p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    {# ══ SECTION DEMANDES ══ #}
+    <div id="section-demandes" class="section">
+      <div class="space-y-5">
+        {% if role == 'client' %}
+        {% for demande in demandes_recentes %}
+        <div class="card bg-white p-6">
+          <div class="flex items-start gap-4 flex-wrap">
+            <div class="w-12 h-12 rounded-full gradient-brand flex items-center justify-center text-white font-bold flex-shrink-0">
+              {% if demande.prestataire %}{{ demande.prestataire.first_name|first|upper }}{{ demande.prestataire.last_name|first|upper }}{% else %}?{% endif %}
+            </div>
+            <div class="flex-1">
+              <div class="flex items-start justify-between flex-wrap gap-2 mb-3">
+                <div>
+                  <div class="font-bold text-ardoise">
+                    {% if demande.prestataire %}{{ demande.prestataire.first_name }} {{ demande.prestataire.last_name }}{% endif %}
+                    — {{ demande.service.get_nom_display }}
+                  </div>
+                  <div class="text-xs text-ardoise-leger">{{ demande.date|date:"d/m/Y à H:i" }}</div>
+                </div>
+                {% if demande.statut == 'en_attente' %}<span class="badge-attente">⏳ En attente</span>
+                {% elif demande.statut == 'en_cours'  %}<span class="badge-cours">En cours</span>
+                {% elif demande.statut == 'acceptee'  %}<span class="badge-acceptee">✓ Accord conclu</span>
+                {% elif demande.statut == 'refusee'   %}<span class="badge-refusee">Refusée</span>
+                {% elif demande.statut == 'annulee'   %}<span class="badge-expiree">Annulée</span>
+                {% endif %}
+              </div>
+
+              {# Historique des propositions #}
+              {% with props=demande.propositions.all %}
+              {% if props %}
+              <div class="my-4 space-y-2">
+                <p class="text-xs font-bold text-ardoise-leger uppercase tracking-wider">Historique des propositions</p>
+                {% for prop in props %}
+                <div class="flex gap-2 items-start">
+                  <span class="text-xs font-bold w-14 flex-shrink-0 {% if prop.auteur == user %}text-bleu{% else %}text-violet{% endif %}">Tour {{ forloop.counter }}</span>
+                  <div class="flex-1 p-3 rounded-xl text-xs {% if prop.auteur == user %}bg-bleu-pale/60{% else %}bg-violet-pale{% endif %}">
+                    <span class="font-semibold {% if prop.auteur == user %}text-bleu{% else %}text-violet{% endif %}">
+                      {% if prop.auteur == user %}Vous{% else %}{{ prop.auteur.first_name }}{% endif %} :
+                    </span>
+                    {# Proposition.prix_propose #}
+                    {{ prop.prix|floatformat:"0" }} FCFA
+                    {% if prop.nb_enfants %} · {{ prop.nb_enfants }} enfant{{ prop.nb_enfants|pluralize }}{% endif %}
+                    {% if prop.nb_pieces  %} · {{ prop.nb_pieces }} pièce{{ prop.nb_pieces|pluralize }}{% endif %}
+                    {% if prop.nb_mois    %} · {{ prop.nb_mois }} mois{% endif %}
+                    {% if prop.nb_jours   %} · {{ prop.nb_jours }} jour{{ prop.nb_jours|pluralize }}{% endif %}
+                    {# Statut de la proposition #}
+                    {% if prop.statut == 'en_attente' %}
+                      <span class="ml-2 badge-attente">⏳ Expire dans 24h</span>
+                    {% elif prop.statut == 'contre_offre' %}
+                      <span class="ml-2 badge-contre">Contre-offre</span>
+                    {% elif prop.statut == 'acceptee' %}
+                      <span class="ml-2 badge-acceptee">✓ Acceptée</span>
+                    {% elif prop.statut == 'expiree' %}
+                      <span class="ml-2 badge-expiree">Expirée</span>
+                    {% endif %}
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+
+              {# Formulaire de réponse si la dernière prop est en attente ET envoyée par le prestataire #}
+              {% with last_prop=props.last %}
+              {% if last_prop.statut == 'en_attente' and last_prop.auteur != user %}
+              <div class="bg-slate-50 rounded-xl p-5 border border-slate-200">
+                <p class="text-xs font-bold text-ardoise uppercase tracking-wider mb-3">Votre réponse</p>
+                {# RepondrePropositionForm → POST vers /proposition/<pk>/repondre/ #}
+                <form action="{% url 'repondre_proposition' last_prop.pk %}" method="POST">
+                  {% csrf_token %}
+                  <div class="grid sm:grid-cols-2 gap-3 mb-3">
+                    <div>
+                      <label class="block text-xs font-bold text-ardoise-leger mb-1.5">
+                        Contre-prix (FCFA) <span class="font-normal">(si contre-offre)</span>
+                      </label>
+                      <input type="number" name="prix" class="input-field" placeholder="Ex : {{ last_prop.prix|floatformat:'0' }}" min="1">
+                    </div>
+                  </div>
+                  {# Champs fixes — ne peuvent pas changer (clean() du models) #}
+                  <div class="mb-3 p-2.5 rounded-lg bg-amber-50 border border-amber-100 text-xs text-amber-800">
+                    🔒 Les quantités sont fixées : elles ne peuvent pas être modifiées, seul le prix peut changer.
+                  </div>
+                  <div class="flex gap-2 flex-wrap">
+                    <button type="submit" name="action" value="accepter" class="px-5 py-2.5 rounded-full gradient-brand text-white font-bold text-xs hover:-translate-y-0.5 transition-all">
+                      ✓ Accepter ({{ last_prop.prix|floatformat:"0" }} FCFA)
+                    </button>
+                    <button type="submit" name="action" value="contre_offre" class="px-5 py-2.5 rounded-full border-2 border-bleu text-bleu font-bold text-xs hover:bg-bleu hover:text-white transition-all">
+                      Contre-offre
+                    </button>
+                    <button type="submit" name="action" value="refuser" class="px-4 py-2.5 rounded-full bg-red-50 text-red-600 font-bold text-xs hover:bg-red-100 transition-all">
+                      Refuser
+                    </button>
+                  </div>
+                </form>
+              </div>
+              {% endif %}
+              {% endwith %}
+              {% endif %}
+              {% endwith %}
+
+              {# Coordonnées visibles après accord — coordonnees_visibles() = True #}
+              {% if demande.statut == 'acceptee' and demande.prestataire %}
+              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 mb-3">
+                <p class="text-xs font-bold text-emerald-800 mb-2">📞 Coordonnées de {{ demande.prestataire.first_name }} (accord conclu)</p>
+                <p class="text-sm text-emerald-700 font-semibold">{{ demande.prestataire.telephone }}</p>
+                {% if demande.prestataire.quartier %}
+                <p class="text-xs text-emerald-600 mt-1">Quartier : {{ demande.prestataire.quartier }}</p>
+                {% endif %}
+              </div>
+
+              {# Laisser un avis — Avis lié à la Demande acceptée #}
+              {% if not demande.avis %}
+              <form action="{% url 'laisser_avis' demande.pk %}" method="POST" class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                {% csrf_token %}
+                <p class="text-xs font-bold text-ardoise uppercase tracking-wider mb-3">⭐ Laisser un avis</p>
+                <div class="flex gap-3 items-end flex-wrap">
+                  <div>
+                    <label class="block text-xs font-bold text-ardoise-leger mb-1.5">Note</label>
+                    {# Avis.note — choices 1 à 5 #}
+                    <select name="note" class="input-field w-28">
+                      <option value="5">★★★★★ 5</option>
+                      <option value="4">★★★★☆ 4</option>
+                      <option value="3">★★★☆☆ 3</option>
+                      <option value="2">★★☆☆☆ 2</option>
+                      <option value="1">★☆☆☆☆ 1</option>
+                    </select>
+                  </div>
+                  <div class="flex-1">
+                    <label class="block text-xs font-bold text-ardoise-leger mb-1.5">Commentaire</label>
+                    {# Avis.commentaire — TextField #}
+                    <input type="text" name="commentaire" class="input-field" placeholder="Votre avis...">
+                  </div>
+                  <button type="submit" class="px-5 py-2.5 rounded-full bg-yellow-400 text-white font-bold text-xs hover:bg-yellow-500 transition-all flex-shrink-0">Publier</button>
+                </div>
+                {# Avis.approuve = False par défaut — modéré par admin #}
+                <p class="text-xs text-ardoise-leger mt-2">L'avis sera visible après validation.</p>
+              </form>
+              {% else %}
+              <p class="text-xs text-emerald-600 font-semibold">✓ Avis envoyé — en attente de validation</p>
+              {% endif %}
+              {% endif %}
+
+              {# Annuler si pas encore accepté #}
+              {% if demande.statut == 'en_attente' or demande.statut == 'en_cours' %}
+              <form action="{% url 'annuler_demande' demande.pk %}" method="POST" class="mt-3">
+                {% csrf_token %}
+                <button type="submit" onclick="return confirm('Annuler cette demande ?')" class="px-4 py-2 rounded-full bg-slate-100 text-ardoise-leger text-xs font-bold hover:bg-red-50 hover:text-red-500 transition-all">
+                  Annuler la demande
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="card bg-white p-12 text-center">
+          <p class="text-2xl mb-3">📋</p>
+          <p class="text-ardoise-leger font-medium">Vous n'avez encore envoyé aucune demande.</p>
+          <a href="{% url 'recherche' %}" class="mt-4 inline-flex px-5 py-2.5 rounded-full gradient-brand text-white font-semibold text-sm hover:-translate-y-0.5 transition-all">
+            Trouver un prestataire →
+          </a>
+        </div>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    {# ══ SECTION PROPOSITIONS REÇUES (prestataire) ══ #}
+    {% if role == 'prestataire' %}
+    <div id="section-propositions" class="section">
+      <div class="space-y-5">
+        {% for prop in propositions_recues %}
+        <div class="card bg-white p-6" style="border-color:#BFDBFE;border-width:1px">
+          <div class="flex items-start gap-4 flex-wrap">
+            <div class="w-12 h-12 rounded-full bg-bleu-pale flex items-center justify-center text-bleu font-bold flex-shrink-0">
+              📋
+            </div>
+            <div class="flex-1">
+              <div class="flex items-start justify-between flex-wrap gap-2 mb-3">
+                <div>
+                  <div class="font-bold text-ardoise">{{ prop.demande.service.get_nom_display }} — Client : {{ prop.demande.client.first_name }} {{ prop.demande.client.last_name|first }}.</div>
+                  <div class="text-xs text-ardoise-leger">{{ prop.demande.client.ville }} · Proposition envoyée le {{ prop.date_proposition|date:"d/m/Y" }}</div>
+                </div>
+                <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">⏳ En attente de réponse</span>
+              </div>
+
+              {# Détails de la Proposition #}
+              <div class="grid sm:grid-cols-2 gap-3 mb-4">
+                <div class="p-3 rounded-xl bg-slate-50">
+                  <div class="text-xs text-ardoise-leger">Votre prix proposé</div>
+                  <div class="font-bold text-sm text-ardoise">{{ prop.prix|floatformat:"0" }} FCFA</div>
+                </div>
+                {% if prop.date_debut %}
+                <div class="p-3 rounded-xl bg-slate-50">
+                  <div class="text-xs text-ardoise-leger">Début souhaité</div>
+                  <div class="font-bold text-sm text-ardoise">{{ prop.date_debut|date:"d/m/Y" }}</div>
+                </div>
+                {% endif %}
+              </div>
+
+              {% if prop.description %}
+              <div class="p-3 rounded-xl bg-bleu-pale text-sm text-ardoise-leger mb-3">{{ prop.description }}</div>
+              {% endif %}
+
+              <a href="{% url 'detail_demande' prop.demande.pk %}" class="inline-flex px-5 py-2.5 rounded-full border-2 border-bleu text-bleu font-bold text-xs hover:bg-bleu hover:text-white transition-all">
+                Voir la demande →
+              </a>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="card bg-white p-12 text-center">
+          <p class="text-2xl mb-3">📩</p>
+          <p class="text-ardoise-leger">Aucune proposition en attente.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# ══ SECTION FAVORIS (client) ══ #}
+    {% if role == 'client' %}
+    <div id="section-favoris" class="section">
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for fav in favoris %}
+        <div class="card bg-white overflow-hidden">
+          <div class="p-5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full gradient-brand flex items-center justify-center text-white font-bold flex-shrink-0">
+              {{ fav.prestataire.first_name|first|upper }}{{ fav.prestataire.last_name|first|upper }}
+            </div>
+            <div class="flex-1">
+              <div class="font-bold text-ardoise">{{ fav.prestataire.first_name }} {{ fav.prestataire.last_name }}</div>
+              <div class="text-xs text-ardoise-leger">{{ fav.prestataire.ville }}</div>
+            </div>
+            {# Retirer des favoris — toggle_favori #}
+            <form action="{% url 'toggle_favori' fav.prestataire.pk %}" method="POST">
+              {% csrf_token %}
+              <button type="submit" class="text-red-400 hover:text-red-600 transition-colors text-lg" title="Retirer">❤️</button>
+            </form>
+          </div>
+          <div class="px-5 pb-4">
+            <a href="{% url 'profil_prestataire' fav.prestataire.pk %}" class="w-full flex justify-center py-2 rounded-full gradient-brand text-white text-xs font-bold hover:-translate-y-0.5 transition-all">
+              Voir profil
+            </a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-span-3 card bg-white p-12 text-center">
+          <p class="text-2xl mb-3">🤍</p>
+          <p class="text-ardoise-leger">Aucun favori enregistré.</p>
+          <a href="{% url 'recherche' %}" class="mt-4 inline-flex px-5 py-2.5 rounded-full gradient-brand text-white font-semibold text-sm hover:-translate-y-0.5 transition-all">
+            Parcourir les profils →
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# ══ SECTION PROFIL ══ #}
+    <div id="section-profil" class="section">
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-5">
+          <div class="card bg-white p-7">
+            <div class="flex items-start gap-5 mb-6">
+              <div class="w-20 h-20 rounded-2xl gradient-brand flex items-center justify-center text-white font-display font-extrabold text-2xl flex-shrink-0">
+                {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-xl text-ardoise">{{ user.first_name }} {{ user.last_name }}</h2>
+                <p class="text-ardoise-leger text-sm mb-2">{{ user.get_role_display }} · {{ user.ville }}</p>
+                <span class="px-3 py-1 rounded-full bg-bleu-pale text-bleu text-xs font-bold">{{ user.telephone }}</span>
+              </div>
+            </div>
+            {# Formulaire modification profil — ModifierUtilisateurForm #}
+            <form action="{% url 'dashboard_profil' %}" method="POST" enctype="multipart/form-data">
+              {% csrf_token %}
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Prénom</label>
+                  {# Utilisateur.first_name #}
+                  <input class="input-field" name="first_name" value="{{ user.first_name }}">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Nom</label>
+                  {# Utilisateur.last_name #}
+                  <input class="input-field" name="last_name" value="{{ user.last_name }}">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Ville</label>
+                  {# Utilisateur.ville #}
+                  <input class="input-field" name="ville" value="{{ user.ville }}">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-ardoise-leger uppercase tracking-wider mb-2">Quartier</label>
+                  {# Utilisateur.quartier #}
+                  <input class="input-field" name="quartier" value="{{ user.quartier }}">
+                </div>
+              </div>
+              {# Téléphone désactivé — USERNAME_FIELD #}
+              <div class="mt-4 p-3 rounded-xl bg-slate-50 text-xs text-ardoise-leger">
+                📞 Téléphone (identifiant) : <strong>{{ user.telephone }}</strong> — non modifiable
+              </div>
+              <button type="submit" class="mt-5 px-6 py-3 rounded-full gradient-brand text-white font-bold text-sm hover:-translate-y-0.5 transition-all">
+                Enregistrer
+              </button>
+            </form>
+          </div>
+        </div>
+        <div class="space-y-4">
+          <div class="card bg-white p-5 text-center">
+            <div class="font-display font-extrabold text-3xl text-bleu mb-1">{{ nb_accords }}</div>
+            <div class="text-xs text-ardoise-leger">Accords conclus</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const titres = {
+  accueil:      ['Tableau de bord',       'Bonjour {{ user.first_name }} 👋'],
+  demandes:     ['Mes demandes',           'Gérez vos demandes et négociations'],
+  propositions: ['Propositions reçues',    'Répondez dans les 24h'],
+  favoris:      ['Mes favoris',            'Profils mis de côté'],
+  profil:       ['Mon profil',             'Gérez vos informations'],
+};
+function showSection(name, navEl) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('actif'));
+  const sec = document.getElementById('section-' + name);
+  if (sec) sec.classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('actif');
+  if (navEl) navEl.classList.add('actif');
+  if (titres[name]) {
+    document.getElementById('page-title').textContent    = titres[name][0];
+    document.getElementById('page-subtitle').textContent = titres[name][1];
+  }
+  return false;
+}
+</script>
+{% endblock %}
